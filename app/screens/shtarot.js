@@ -279,7 +279,7 @@ function shtCardHTML(p) {
   var cur = s.call ? callById(s.call) : null, st = cur ? cur.status : '', give = !!cur && isGive(cur);
   var i = s.nav.indexOf(p.client_id);
   var facts = [['תרומות קודמות', p.past], ['שם במאגר', p.db_name], ['קבוצות וואטסאפ', p.wa_groups], ['מופיע במאגרים', p.sources],
-               ['ניסה לתרום', p.tried], ['הערה', p.note]].filter(function (f) { return f[1]; });
+               ['ניסה לתרום', p.tried], ['הערות', p.note]].filter(function (f) { return f[1]; });
   var hist = cs.filter(function (c) { return !cur || c.client_id !== cur.client_id; }).reverse();
   var h = '<div class="copen sht-card cw-card">' +
     '<div class="cp-band cw-band">' +
@@ -572,7 +572,7 @@ function formShtar(p) {
     '</div>' +
     // השגריר — כמו איש הקשר בתכנית: נלקח מהכרטיס כברירה, ונשמר באיש בלבד — הכרטיס אינו משתנה
     '<label class="fld"><span>שגריר</span>' + selectHTML('sp-amb', lookupLabels(LK_AMBASSADOR), p ? personAmb(p) : '', '— ללא —') + '</label>' +
-    '<label class="fld"><span>הערה</span><input class="inp" id="sp-note" value="' + esc(p ? p.note || '' : '') + '"></label>',
+    '<label class="fld"><span>הערות</span><input class="inp" id="sp-note" value="' + esc(p ? p.note || '' : '') + '"></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (p ? '<button class="btn danger" data-act="sht-del" data-id="' + esc(p.client_id) + '">מחיקה</button>' : '') +
     '<button class="btn" data-act="sht-save" data-id="' + esc(p ? p.client_id : '') + '" data-ksave>' + icon('save') + 'שמירה</button>');

@@ -48,7 +48,7 @@ function formEvent(e) {
   openModal(e ? TTL_EVENT_EDIT : TTL_EVENT_NEW,
     '<label class="fld"><span>שם האירוע *</span><input class="inp" id="e-name" value="' + esc(e ? e.name : '') + '"></label>' +
     '<label class="fld"><span>תאריך</span><input class="inp" type="date" id="e-date" value="' + esc(e && e.event_date ? e.event_date : '') + '"></label>' +
-    '<label class="fld"><span>הערה</span><input class="inp" id="e-note" value="' + esc(e ? e.note || '' : '') + '"></label>',
+    '<label class="fld"><span>הערות</span><input class="inp" id="e-note" value="' + esc(e ? e.note || '' : '') + '"></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (e ? '<button class="btn danger" data-act="event-del" data-id="' + esc(e.client_id) + '">מחיקה</button>' : '') +
     '<button class="btn" data-act="event-save" data-id="' + esc(e ? e.client_id : '') + '" data-ksave>' + icon('save') + 'שמירה</button>');

@@ -383,7 +383,7 @@ function loanWinHTML(l) {
       '<label class="fld"><span>תאריך לקיחה *</span><input class="inp" type="date" id="o-taken" value="' + esc(l && l.taken_date ? l.taken_date : '') + '"></label>' +
       '<label class="fld"><span>או חודש בלבד</span><input class="inp" type="month" id="o-taken-m" value="' + esc(l && l.taken_month ? l.taken_month : '') + '"></label>' +
     '</div>' +
-    '<label class="fld"><span>תנאי החזר / הערה</span><textarea class="inp" id="o-note" rows="2">' + esc(note) + '</textarea></label>' +
+    '<label class="fld"><span>תנאי החזר / הערות</span><textarea class="inp" id="o-note" rows="2">' + esc(note) + '</textarea></label>' +
     '<label class="fld"><span>סטטוס *</span><select class="inp" id="o-status"><option value="">— בחירה —</option>' + LOAN_STATUSES.map(function (s) {
       return '<option' + (l && l.status === s ? ' selected' : '') + '>' + esc(s) + '</option>';
     }).join('') + '</select></label>' +
