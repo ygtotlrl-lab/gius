@@ -772,9 +772,13 @@ function phoneTel(s) { var x = phoneSplit(s); return 'tel:' + (phoneIntl(x) ? '+
 function phoneWa(s) { return 'https://wa.me/' + phoneE164(s); }
 
 // ic — שם אייקון מהסט (מסך ריק נושא את אייקון המסך שלו).
+// המצב הריק — תקן אחד בכל האפליקציה: רשימה שעוד אין בה כלום — «אין עדיין <רבים>»;
+// חיפוש או סינון בלי תוצאה — «אין <יחיד> התואם את החיפוש או הסינון»; האייקון — של המסך, כמו בסרגל.
 function emptyBox(ic, text) {
   return '<div class="empty"><span class="big">' + icon(ic) + '</span>' + esc(text) + '</div>';
 }
+// רשימה קטנה בתוך כרטיס — שורת טקסט קטנה, בלי אייקון, באותו נוסח.
+function emptyHint(text) { return '<div class="hint">' + esc(text) + '</div>'; }
 
 // ── בורר הכרטיס ──
 // רשימה שנבנית בכל הקלדה ולא select — בורר עם מאות אפשרויות אינו שמיש במובייל.
@@ -860,7 +864,7 @@ function donorMatches(q, aff, mode, pf) {
 export { canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, loanBalance, loanSettleBy, loanSettleMonths, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
          $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
-         donorTotal, emptyBox, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,
+         donorTotal, emptyBox, emptyHint, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,
          gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,
          lookupPut, lookupRows, mirrorHasData, monthAmount, monthKeyOf, monthLabel, monthTxns, monthTxnsInit, nextSort, nullable,
          nowISO, num, ok, pendRowKey, planActual, planOfMonth, pledgeById, pledgeStatus, pledgesOfDonor,

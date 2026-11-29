@@ -251,7 +251,7 @@ function shtGiveHTML() {
 function shtListHTML() {
   var s = state.sht, list = shtMatches(), lim = s.lim || SHT_PAGE;
   var h = '<h2>' + esc(FILTER_TITLE[s.f] || FILTER_TITLE.queue) + '<span class="cnt">' + list.length + '</span></h2>';
-  if (!list.length) return h + emptyBox('shtarot', state.shtarPeople.length ? 'אין כאן אף אחד כרגע' : 'הרשימה ריקה');
+  if (!list.length) return h + emptyBox('shtarot', state.shtarPeople.length ? 'אין איש התואם את החיפוש או הסינון' : 'אין עדיין אנשים בתור');
   h += list.slice(0, lim).map(function (r) {
     var p = r.p, n = callsOf(p.client_id).length, star = shtStarred(p);
     return '<div class="row sht-row' + (r.st.rank === 3 ? ' later' : '') + (star ? ' star' : '') + '" data-act="sht-open" data-id="' + esc(p.client_id) + '">' +

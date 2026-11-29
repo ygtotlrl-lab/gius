@@ -5,7 +5,7 @@ import { esc, openModal, toast } from '../../core/ui.js';
 import { MSG_NEED_EVENT_NAME, MSG_NEED_ITEM, TTL_EVENT_EDIT, TTL_EVENT_NEW, TTL_EXP_EDIT, TTL_EXP_NEW } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { $, dmyDate, emptyBox, gSortBudget, gSortEvents, ils, insert, nextSort, nullable, pendRowKey, sum, uniqSorted,
+import { $, dmyDate, emptyBox, emptyHint, gSortBudget, gSortEvents, ils, insert, nextSort, nullable, pendRowKey, sum, uniqSorted,
          update, val } from '../domain.js';
 
 function itemsOf(evId) { return gSortBudget(state.budget.filter(function (b) { return b.event_client_id === evId; })); }
@@ -33,7 +33,7 @@ function viewBudget() {
               '<small>' + esc([b.category, b.note].filter(Boolean).join(' · ') || '—') + '</small></div>' +
             '<div class="end">' + ils(b.cost) + '</div></div>';
         }).join('') + '<div class="total-row"><span>סה״כ</span><b>' + ils(total) + '</b></div>'
-        : emptyBox('budget', 'אין עדיין הוצאות באירוע')) +
+        : emptyHint('אין עדיין הוצאות באירוע')) +
         '<div class="btnrow ev-acts">' +
           '<button class="btn sm" data-act="budget-new" data-event="' + id + '">' + icon('plus') + 'הוצאה</button>' +
           '<button class="btn ghost sm" data-act="event-edit" data-id="' + id + '">עריכת האירוע</button>' +

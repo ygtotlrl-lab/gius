@@ -7,7 +7,7 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
-import { $, dmyDate, donorById, initials, emptyBox, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPlan, loanVia,
+import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPlan, loanVia,
          monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, sum, update, val } from '../domain.js';
 
 // תאריך מלא, או חודש בלבד כשהיום אינו ידוע.
@@ -162,7 +162,7 @@ function dueBodyHTML() {
   var items = dueItems(), total = sum(items, function (it) { return it.a; });
   var h = '<div class="ln-wsec"><h3>בשנה הקרובה<span class="cnt">' + items.length + '</span><span class="sp">' + esc(ils(total)) + '</span></h3>' +
     '<p class="ln-lead">הלוואות בהסדר או תאריך שנקבע להן מועד, ובתשלומים — כל תשלום שיש לו תאריך. הלוואה בלי מועד אינה ברשימה — כדאי לקבוע לה מועד.</p>';
-  if (!items.length) return h + emptyBox('loans', 'אין תאריכי פירעון בשנה הקרובה') + '</div>';
+  if (!items.length) return h + emptyBox('loans', 'אין עדיין תאריכי פירעון בשנה הקרובה') + '</div>';
   return h + '<div class="rc-list">' + receiptHTML(items.map(function (it) {
     return { day: it.late ? 'באיחור — עבר המועד ולא נרשם החזר' : monthLabel(it.m), amt: esc(ils(it.a)), method: it.v[1], ico: icon(it.v[2]),
              dashed: it.late, cls: it.late ? 'ln-late' : '',
@@ -268,7 +268,7 @@ function loanRowHTML(l, cur, withName) {
 function loansBodyHTML() {
   var list = loanMatches(), cur = curMonth();
   var h = '<div class="ln-list-h"><h2>הלוואות<span class="cnt">' + list.length + '</span></h2></div>';
-  if (!list.length) return h + '<div class="card">' + emptyBox('loans', state.loans.length ? 'אין הלוואה התואמת את החיפוש או הסינון' : 'אין הלוואות רשומות') + '</div>';
+  if (!list.length) return h + '<div class="card">' + emptyBox('loans', state.loans.length ? 'אין הלוואה התואמת את החיפוש או הסינון' : 'אין עדיין הלוואות') + '</div>';
   // במיון — לא לפי אנשים: תאריך לקיחה או סיום — רשימה אחת, ושם המלווה בשורה; סטטוס — כותרת לכל סטטוס (במקום האות),
   // ובלי סטטוס — בסוף (זמני: מהיום הסטטוס חובה)
   if (state.loansSort === 'status') {
@@ -305,7 +305,7 @@ function loansBodyHTML() {
 // התשלומים של ההלוואה — חודש · סכום · נפרע או עתידי; תשלום בלי חודש — «בלי תאריך», ואינו בצפי.
 function checksHTML(l, moves) {
   var cur = curMonth(), c = checkList(l);
-  if (!c.length) return '<div class="ln-sub">תשלומים</div>' + emptyBox('cheque', 'לא הוגדרו תשלומים — בעריכת ההלוואה');
+  if (!c.length) return '<div class="ln-sub">תשלומים</div>' + emptyHint('אין עדיין תשלומים — מגדירים בעריכת ההלוואה');
   return '<div class="ln-sub">תשלומים</div><div class="ln-cks">' + c.map(function (x) {
     var done = x.m && x.m <= cur;
     return '<div class="ln-ck' + (done ? ' done' : '') + '" title="תשלום ' + x.i + ' מתוך ' + x.n + '">' +
@@ -465,7 +465,7 @@ function loanMovesHTML(l) {
       '<input class="inp lm-note" id="lm-note" placeholder="הערה" aria-label="הערה לתנועה">' +
       '<button class="btn sm" data-act="loan-move-add" data-id="' + id + '" data-ksave>' + icon('plus') + 'הוספה</button>' +
     '</div>' +
-    (moves.length ? movesRowsHTML(moves) : emptyBox('loans', 'אין עדיין תנועות בהלוואה'));
+    (moves.length ? movesRowsHTML(moves) : emptyHint('אין עדיין תנועות בהלוואה'));
 }
 // בהסדר או תאריך בתשלומים — לוח התשלומים, מעל התנועות: תאריך · סכום · נפרע (התנועות מכסות לפי הסדר) או מה שנשאר
 function planBoardHTML(l) {
