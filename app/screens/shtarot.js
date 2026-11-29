@@ -126,13 +126,15 @@ function giveToday() {
 }
 
 // ── המסך ──
-// הלוח — נתונים בלבד, לא סינון: כמה בתור, וכמה שיחות ותרומות היו היום. מה שממתין לפעולה — בשורת הסינון וברכיבים שמתחת ללוח.
+// העיגולים — נתונים בלבד, לא סינון, כמו בכרטיסים ובהלוואות: כמה בתור, וכמה שיחות ותרומות היו היום, והסכום;
+// בצבע האפליקציה, והסכום בירוק. מה שממתין לפעולה — ברכיבים שמתחת ובשורת הסינון.
+function kShort(v) { var a = Math.abs(v); return a >= 1e6 ? (Math.round(v / 1e5) / 10) + 'M' : a >= 1000 ? Math.round(v / 100) / 10 + 'K' : String(Math.round(v)); }
 function shtDashHTML() {
   var queue = 0;
   state.shtarPeople.forEach(function (p) { if (pState(p).k !== 'done') queue++; });
   var today = state.shtarCalls.filter(function (c) { return isToday(c.call_at); }), g = giveToday();
-  return [['בתור', queue], ['שיחות היום', today.length], ['תרומות היום', g.n], ['סכום היום', ils(g.sum), 'ok']].map(function (t) {
-    return '<div class="sht-k' + (t[2] ? ' ' + t[2] : '') + '"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>';
+  return [['בתור', String(queue), ''], ['שיחות היום', String(today.length), ''], ['תרומות היום', String(g.n), ''], ['סכום היום', kShort(g.sum), 'ok', ils(g.sum)]].map(function (t) {
+    return '<div class="ln-dot ' + t[2] + '" title="' + esc(t[0] + ' ' + (t[3] || t[1])) + '"><span class="ln-dot-c"><b>' + esc(t[1]) + '</b></span><span class="ln-dot-t">' + t[0] + '</span></div>';
   }).join('');
 }
 
@@ -191,16 +193,17 @@ function shtResHTML() {
 
 function viewShtarot() {
   var s = state.sht;
-  return '<section class="sht-dash" id="sht-dash">' + shtDashHTML() + '</section>' +
-    '<div id="sht-by-amb">' + shtByAmbHTML() + '</div>' +
-    '<div id="sht-give">' + shtGiveHTML() + '</div>' +
-    '<section class="card list-tools">' +
+  // בראש — רכיב אחד, כמו בכרטיסים ובהלוואות: חיפוש וסינון, ומתחתם בקו מקווקו העיגולים; ואחריו — «היום לפי שגריר» ו«ממתינים לטיפול», כל אחד בכרטיס משלו
+  return '<section class="card list-tools">' +
       '<label class="search-box"><input aria-label="חיפוש לפי שם או טלפון" class="inp search" id="sht-q" data-inp="sht-q" placeholder="חיפוש לפי שם או טלפון" value="' + esc(s.q) + '">' +
         '<span class="search-ic">' + icon('search') + '</span></label>' +
       '<div class="tools-row sht-tools"><div class="seg sht-seg" role="group" aria-label="סינון">' +
       FILTER_LIST.slice(0, 2).map(function (o) {
         return '<button class="' + (s.f === o[0] ? 'on' : '') + '" data-act="sht-filter" data-v="' + o[0] + '">' + o[1] + '</button>';
-      }).join('') + '</div>' + shtResHTML() + shtAmbSelHTML() + '</div></section>' +
+      }).join('') + '</div>' + shtResHTML() + shtAmbSelHTML() + '</div>' +
+      '<div class="ln-dots cs-dots sht-dots" id="sht-dash">' + shtDashHTML() + '</div></section>' +
+    '<div class="sht-slot" id="sht-by-amb">' + shtByAmbHTML() + '</div>' +
+    '<div class="sht-slot" id="sht-give">' + shtGiveHTML() + '</div>' +
     '<section class="card" id="sht-list">' + shtListHTML() + '</section>' +
     '<div id="sht-win">' + shtWinHTML() + '</div>';
 }
@@ -236,10 +239,13 @@ function shtGiveHTML() {
         who: '<b>' + esc(personName(p) || MSG_SHT_NO_NAME) + pendTag(pendRowKey('g_shtar_calls', c.client_id)) + '</b>' +
           '<small>' + esc([c.ambassador, c.note].filter(Boolean).join(' · ')) + '</small>',
         method: give ? c.method || '' : '', ico: give && c.method ? icon(methodIcon(c.method)) : '', act: 'sht-open', id: p.client_id,
-        tail: '<button class="btn sm" data-act="sht-next" data-id="' + esc(c.client_id) + '">' + icon('check') + part[1] + '</button>' };
+        tail: '<button class="btn soft sm" data-act="sht-next" data-id="' + esc(c.client_id) + '">' + icon('check') + 'סמן כ' + part[1] + '</button>' };
     }));
   });
-  return h ? '<section class="card sht-give"><h2>ממתינים לטיפול<span class="cnt">' + total + '</span></h2>' + h + '</section>' : '';
+  // רשימה נפתחת — סגורה בכל כניסה; הכותרת והמונה תמיד גלויים
+  var open = !!state.sht.giveOpen;
+  return h ? '<section class="card sht-give' + (open ? ' open' : '') + '"><h2 class="fold" data-act="sht-give-toggle" aria-expanded="' + open + '">ממתינים לטיפול<span class="cnt">' + total + '</span>' +
+    '<span class="st">' + icon(open ? 'up' : 'down') + '</span></h2>' + (open ? h : '') + '</section>' : '';
 }
 
 function shtListHTML() {
@@ -598,5 +604,5 @@ function saveShtar(id) {
     .then(function (yes) { return yes ? go() : undefined; });
 }
 
-export { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtMethodPick, shtOpen, shtRefresh,
+export { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtGiveHTML, shtMethodPick, shtOpen, shtRefresh,
          shtStatusPick, shtStep, viewShtarot };

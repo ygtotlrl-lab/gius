@@ -28,9 +28,9 @@ import { cardDial, cardNoteSave, datesToggle, datesAdd, datesDel, cardRowsHTML, 
 import { formPlan, planShare, savePlan, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
-import { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanInfo, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
+import { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
 import { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtMethodPick, shtOpen, shtRefresh,
-         shtStatusPick, shtStep, viewShtarot } from './screens/shtarot.js';
+         shtStatusPick, shtStep, shtGiveHTML, viewShtarot } from './screens/shtarot.js';
 import { formBudget, formEvent, saveBudget, saveEvent, viewBudget } from './screens/budget.js';
 import { ambMgrToggle, shtLinkCopy, formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault,
          viewSettings } from './screens/settings.js';
@@ -253,7 +253,7 @@ function go(screen) {
   if (screen === 'cards') state.cards = { q: '', aff: '', pf: '', sort: 'sum', open: null, plOpen: null, tlOpen: false };
   if (screen === 'loans') { state.loansQ = ''; state.loansStatus = ''; state.loansSort = ''; state.loansOpen = null; state.lnWin = ''; }
   if (screen === 'budget') state.budgetOpen = null;
-  if (screen === 'shtarot') { state.sht.q = ''; state.sht.f = 'queue'; state.sht.amb_f = ''; state.sht.lim = 0; state.sht.nav = []; }
+  if (screen === 'shtarot') { state.sht.q = ''; state.sht.f = 'queue'; state.sht.amb_f = ''; state.sht.lim = 0; state.sht.nav = []; state.sht.giveOpen = false; }
   if (screen === 'tasks') { state.tasks_ui.extra = ''; state.tasks_ui.q = ''; }
   closeModal();
   render();
@@ -458,7 +458,6 @@ var DOM_ACTIONS = {
   'ck-mode': ckMode,
   'fin-mode': finMode,
   'set-count': setCount,
-  'ln-info': loanInfo,
   'ln-win': function (el) { state.lnWin = el.dataset.k; render(); },
   'ln-win-close': function () { state.lnWin = ''; render(); },
   // מדד של סוג הלוואה בדשבורד — נפתח ונסגר בכפתור שלו
@@ -482,6 +481,7 @@ var DOM_ACTIONS = {
   'budget-del': function (el) { return delAsk(MSG_DEL_BUDGET, 'g_budget_items', el.dataset.id); },
 
   // ── שטרות ──
+  'sht-give-toggle': function () { state.sht.giveOpen = !state.sht.giveOpen; var g = $('#sht-give'); if (g) g.innerHTML = shtGiveHTML(); },
   'sht-filter': function (el) { state.sht.f = el.dataset.v; state.sht.lim = 0; render(); },
   'sht-more': function () { state.sht.lim = (state.sht.lim || SHT_PAGE) + SHT_PAGE * 4; shtListRefresh(); },
   'sht-open': function (el) { return shtOpen(el.dataset.id); },

@@ -285,12 +285,14 @@
 
 /* ── שטרות ── */
 /* הלוח הקטן — ארבע קוביות של נתונים בלבד: שתיים בשורה בטלפון וארבע במסך רחב; המספרים בצבע הזהות, והסכום בירוק. */
-.sht-dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);margin:0 0 var(--sp-5)}
-.sht-k{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;background:var(--card);border:1px solid var(--border);border-radius:var(--r-6);padding:var(--sp-4) var(--sp-5)}
-.sht-k span{font-size:var(--fs-2);color:var(--text-3);font-weight:600}
-.sht-k b{font-size:var(--fs-6);font-weight:800;line-height:var(--lh-1);font-variant-numeric:tabular-nums;color:var(--brand-ink)}
-.sht-k.ok b{color:var(--ok)}
-@media (min-width:640px){.sht-dash{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* העיגולים בשטרות — כמו בכרטיסים, ארבעה בשורה */
+.sht-dots{grid-template-columns:repeat(4,1fr)}
+/* «היום לפי שגריר» ו«ממתינים לטיפול» — כל אחד כרטיס משלו, ברווח ביניהם */
+.sht-slot > .card:last-child{margin-bottom:var(--sp-6)}
+/* «ממתינים לטיפול» — רשימה נפתחת: הכותרת והמונה, ולחיצה פותחת */
+.sht-give > h2.fold{cursor:pointer;margin-bottom:0}
+.sht-give.open > h2.fold{margin-bottom:var(--sp-6)}
+.sht-give > h2.fold .st{margin-inline-start:auto;color:var(--text-3);display:flex}
 /* היום לפי שגריר — למנהלים: שורה לכל שגריר, ולחיצה מסננת את הרשימה אליו */
 .sht-amb-t{display:grid;gap:2px}
 .sht-amb-r{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,.7fr)) minmax(0,1fr);align-items:center;gap:var(--sp-3);
@@ -459,8 +461,10 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
   background:var(--card);color:var(--text);padding:var(--sp-5) var(--sp-6);border-bottom:1px solid var(--border)}
 .cb-sum span{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1)}
 .cb-sum small{font-size:var(--fs-1);color:var(--text-3)}
-.cb-sum b{font-size:var(--fs-4);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cb-sum .left b{color:var(--brand-ink);font-size:var(--fs-5)}
+.cb-sum b{font-size:var(--fs-4);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--brand-ink)}
+.cb-sum .left b{font-size:var(--fs-5)}
+/* הסכומים בצבע האפליקציה, והחריג בצבעו: מה שנותר — אדום כשיש חוב וירוק כשאין; עלות מימון — זהב */
+.cb-sum .bad b{color:var(--bad)} .cb-sum .ok b{color:var(--ok)} .cb-sum .gold b{color:var(--gold,var(--warn))}
 @media (min-width:640px){ .cb-name{font-size:var(--fs-6)} .cb-sum{padding-inline:max(var(--sp-6), calc((100% - 600px) / 2))} }
 /* בלי פעולות ובלי סיכום (הלוואה חדשה) — אוויר בתחתית הפס */
 .cb > .cb-name:last-child,.cb > .cb-sub:last-child,.cb > .cb-acts:last-child{margin-bottom:var(--sp-6)}
@@ -497,8 +501,9 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* העיגולים — הסכום בצבעו בתוך עיגול רך, ומתחתיו הכותרת והשינוי */
 .ln-dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:var(--sp-5) var(--sp-3)}
 .ln-dot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--sp-2);min-width:0}
-.ln-dot-c{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--card-2);box-shadow:inset 0 0 0 3px var(--border)}
-.ln-dot-c b{font-size:var(--fs-5);font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}
+/* העיגול — בצבע האפליקציה, והחריג בצבעו: ירוק · אדום · זהב */
+.ln-dot-c{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--brand-fill) 28%,transparent)}
+.ln-dot-c b{font-size:var(--fs-5);font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:var(--brand-ink)}
 .ln-dot.bad .ln-dot-c{background:var(--bad-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)} .ln-dot.bad b{color:var(--bad)}
 .ln-dot.ok .ln-dot-c{background:var(--ok-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)} .ln-dot.ok b{color:var(--ok)}
 .ln-dot.gold .ln-dot-c{background:var(--warn-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--warn) 35%,transparent)} .ln-dot.gold b{color:var(--warn)}
@@ -624,7 +629,13 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .cs-dots .ln-dot-c b{font-size:var(--fs-3)}
 .cs-dots .ln-dot-t{font-size:var(--fs-1)}
 .cs-dots small{font-size:11px}
-.cs-dots .ln-dot.vip .ln-dot-c{background:var(--gold-soft,var(--warn-soft));box-shadow:inset 0 0 0 3px var(--gold,var(--warn))} .cs-dots .ln-dot.vip b{color:var(--gold,var(--warn))}
+/* VIP — בצבע האפליקציה, במסגרת זהב */
+.cs-dots .ln-dot.vip .ln-dot-c{box-shadow:inset 0 0 0 3px var(--gold,var(--warn))}
+/* בהלוואות — שתי שורות של חמישה עיגולים, כמו בכרטיסים, וכותרת קטנה לכל שורה */
+.ln-dash{margin-top:var(--sp-6);padding-top:var(--sp-5);border-top:1px dashed var(--border)}
+.ln-dash .cs-dots{margin-top:0;padding-top:0;border-top:0}
+.ln-dots-h{font-size:var(--fs-2);font-weight:800;color:var(--text-3);margin:var(--sp-4) 0 var(--sp-4)}
+.ln-dash .ln-dots-h:first-child{margin-top:0}
 /* מנהל — מגן ליד השגריר: עמום כשכבוי, וזהב כשדולק; לחיצה מדליקה ומכבה */
 .look-admin{flex:none;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--text-3);opacity:.45;cursor:pointer}
 .look-admin.on{color:var(--gold);opacity:1;background:var(--gold-soft,transparent)}

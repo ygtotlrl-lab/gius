@@ -50,38 +50,37 @@ function debtChg(kind) { return loanDebt(curMonth(), kind) - loanDebt(startMonth
 function chgTxt(c) { return c > 0 ? 'עלה ב־' + kShort(c) : c < 0 ? 'ירד ב־' + kShort(-c) : 'ללא שינוי'; }
 function dot(o) {
   return '<div class="ln-dot ' + o.tone + '" title="' + esc(o.t + ' ' + ils(o.v)) + '"><span class="ln-dot-c"><b>' + esc(o.neg ? '−' + kShort(Math.abs(o.v)) : kShort(o.v)) + '</b></span>' +
-    '<span class="ln-dot-t">' + esc(o.t) + '</span>' + (o.sub ? '<small class="' + (o.subTone || '') + '">' + esc(o.sub) + '</small>' : '') + '</div>';
+    '<span class="ln-dot-t">' + esc(o.t) + '</span>' + (o.sub ? '<small class="' + (o.subTone || '') + '">' + [].concat(o.sub).map(esc).join('<br>') + '</small>' : '') + '</div>';
 }
-function finSince() {
+// מתחילת התקופה — סכום עלויות המימון מהחודש הראשון ועד החודש הנוכחי, לכל רכיב
+function finSince(k) {
   var cur = curMonth(), m = APP_FIRST_MONTH, t = 0;
-  while (m <= cur) { t += loanFlow(m).finance; m = shiftMonth(m, 1); }
+  while (m <= cur) { t += loanFlow(m)[k]; m = shiftMonth(m, 1); }
   return t;
 }
+// שתי שורות של חמישה עיגולים, כמו בכרטיסים — כותרת ומשנה אחידות בכל עיגול, ולכן בלי כפתור הסבר:
+// «מתחילת התקופה ועד היום» — החוב בכל ההלוואות ולפי הסוג (ומתחתיו כמה עלה או ירד), והיתר העסקה ודמי ההתפשרות שנצברו;
+// «החודש» — החזרים, הלוואות חדשות, נטו, היתר עסקה ודמי התפשרות — אותם שמות, וכל אחד לפי הסוג.
+// הצבעים: אדום — חוב והלוואות · ירוק — החזרים וחוב שקטן · זהב — עלויות המימון.
 function loanDashHTML() {
   var cur = curMonth(), f = loanFlow(cur), dc = debtChg(null), lc = debtChg('long'), ic = debtChg('inst');
   var tone = function (c) { return c > 0 ? 'bad' : c < 0 ? 'ok' : ''; };
-  return '<div class="ln-dots">' + [
-    { t: 'החוב הכללי', v: loanDebt(cur), tone: 'bad', sub: chgTxt(dc) + ' מתחילת התקופה', subTone: tone(dc) },
-    { t: 'הסדר או תאריך', v: loanDebt(cur, 'long'), tone: 'bad', sub: chgTxt(lc), subTone: tone(lc) },
-    { t: 'החזר צ׳קים', v: loanDebt(cur, 'inst'), tone: 'bad', sub: chgTxt(ic), subTone: tone(ic) },
-    { t: 'עלויות מימון', v: f.finance, tone: 'gold', sub: 'מתחילת התקופה ' + kShort(finSince()) },
-    { t: 'החזרים החודש', v: f.repaid, tone: 'ok', sub: 'הסדר ' + kShort(f.repLong) + ' · צ׳קים ' + kShort(f.repInst) },
-    { t: 'הלוואות החודש', v: f.added, tone: 'bad', sub: 'הסדר ' + kShort(f.long) + ' · צ׳קים ' + kShort(f.inst) },
-    { t: 'נטו החודש', v: f.net, neg: f.net < 0, tone: f.net > 0 ? 'bad' : 'ok', sub: f.net > 0 ? 'החוב גדל' : f.net < 0 ? 'החוב קטן' : 'ללא שינוי' }
-  ].map(dot).join('') + '</div>';
-}
-// ההסבר — חלון, ולא מלל על המסך
-function loanInfo() {
-  openModal('מצב ההלוואות', '<ul class="ln-info">' + [
-    ['החוב הכללי', 'הקרן שעוד לא הוחזרה, בכל ההלוואות. מתחתיו — כמה עלה או ירד מתחילת התקופה.'],
-    ['הסדר או תאריך · החזר צ׳קים', 'אותו חוב, לפי סוג ההחזר.'],
-    ['עלויות מימון', 'מה שעלה המימון החודש: היתר עסקה (מה שמחזירים מעבר לקרן) ודמי התפשרות (סכום קבוע לכל חודש). זו הוצאה, ואינה חוב.'],
-    ['החזרים החודש', 'חלק הקרן שהוחזר החודש — מקטין את החוב.'],
-    ['הלוואות החודש', 'סכום ההלוואות שנלקחו החודש — מגדיל את החוב.'],
-    ['נטו החודש', 'הלוואות פחות החזרים: אדום — החוב גדל, ירוק — החוב קטן.'],
-    ['הצבעים', 'אדום — חוב והלוואות · ירוק — החזרים וחוב שקטן · זהב — עלויות המימון.']
-  ].map(function (x) { return '<li><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ul>',
-  '<button class="btn" data-act="modal-close">הבנתי</button>', icon('info'));
+  var split = function (a, b) { return ['הסדר ' + kShort(a), 'צ׳קים ' + kShort(b)]; };
+  var row = function (h, list) { return '<div class="ln-dots-h">' + esc(h) + '</div><div class="ln-dots cs-dots">' + list.map(dot).join('') + '</div>'; };
+  return '<div class="ln-dash">' +
+    row('מתחילת התקופה ועד היום', [
+      { t: 'כל ההלוואות', v: loanDebt(cur), tone: 'bad', sub: chgTxt(dc), subTone: tone(dc) },
+      { t: 'בצ׳קים', v: loanDebt(cur, 'inst'), tone: 'bad', sub: chgTxt(ic), subTone: tone(ic) },
+      { t: 'בהסדר או תאריך', v: loanDebt(cur, 'long'), tone: 'bad', sub: chgTxt(lc), subTone: tone(lc) },
+      { t: 'היתר עסקה', v: finSince('interest'), tone: 'gold' },
+      { t: 'דמי התפשרות', v: finSince('settle'), tone: 'gold' }]) +
+    row('החודש — ' + monthLabel(cur), [
+      { t: 'החזרים', v: f.repaid, tone: 'ok', sub: split(f.repLong, f.repInst) },
+      { t: 'הלוואות חדשות', v: f.added, tone: 'bad', sub: split(f.long, f.inst) },
+      { t: 'נטו', v: f.net, neg: f.net < 0, tone: f.net > 0 ? 'bad' : 'ok', sub: f.net > 0 ? 'החוב גדל' : f.net < 0 ? 'החוב קטן' : 'ללא שינוי' },
+      { t: 'היתר עסקה', v: f.interest, tone: 'gold', sub: split(f.intLong, f.intInst) },
+      { t: 'דמי התפשרות', v: f.settle, tone: 'gold', sub: split(f.setLong, 0) }]) +
+    '</div>';
 }
 
 // ── הגרפים — חלון אחד: צפי ההחזרים לרבעון הקרוב, והחוב בסוף כל חודש; החודשים הבאים מקווקוים — מתוכננים ──
@@ -211,8 +210,6 @@ function viewLoans() {
         '<select class="inp" id="loans-sort" data-chg="loans-sort" aria-label="מיון"><option value="">מיון</option>' + LOAN_SORTS.map(function (o) {
           return '<option value="' + o[0] + '"' + (state.loansSort === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select></div>' +
-      '<div class="ln-top-h"><h2>מצב ההלוואות<span class="sp ln-dash-m">' + esc(monthLabel(curMonth())) + '</span></h2>' +
-        '<button class="ln-info-btn" data-act="ln-info" aria-label="הסבר על העיגולים" title="הסבר על העיגולים">' + icon('info') + '</button></div>' +
       loanDashHTML() +
       '<div class="ln-wbtns">' +
         '<button class="btn soft" data-act="ln-win" data-k="chart">' + icon('chart') + 'גרף הלוואות</button>' +
@@ -451,7 +448,8 @@ function loanBand(l) {
   var name = lenderOf(l), cur = curMonth();
   o.av = name ? esc(initials(name)) : icon('loans'); o.name = name;
   o.sub = esc(l.kind === 'checks' ? 'החזר צ׳קים' : 'הסדר או תאריך');
-  o.sum = [['קרן', ils(l.amount)]].concat(loanInterest(l) > 0 ? [['היתר עסקה', ils(loanInterest(l))]] : [], [['נותר להחזיר', ils(loanLeft(l, cur)), 'left']]);
+  var left = loanLeft(l, cur);
+  o.sum = [['קרן', ils(l.amount)]].concat(loanInterest(l) > 0 ? [['היתר עסקה', ils(loanInterest(l)), 'gold']] : [], [['נותר להחזיר', ils(left), 'left ' + (left > 0 ? 'bad' : 'ok')]]);
   return o;
 }
 // התנועות — מעליהן הוספה (סכום · תאריך · הערה), ובתשלומים — גם לוח התשלומים
@@ -489,7 +487,7 @@ function movesRowsHTML(moves) {
 }
 // ציור חלקי — בכל ציור של המסך (גם מהבדיקה המחזורית): העיגולים, הרשימה, והחלונות — בלי לגעת בטופס שפתוח בחלון
 function loansPartial() {
-  var view = $('#view'), top = $('.ln-dots'), list = $('#loans-list');
+  var view = $('#view'), top = $('.ln-dash'), list = $('#loans-list');
   if (!view || !top || !list) return false;
   top.outerHTML = loanDashHTML();
   list.innerHTML = loansBodyHTML();
@@ -776,4 +774,4 @@ function saveLoan(id) {
   return (id ? update('g_loans', id, row) : insert('g_loans', row)).then(function (r) { state.loansOpen = null; return r; });
 }
 
-export { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanInfo, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans };
+export { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans };
