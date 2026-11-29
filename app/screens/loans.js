@@ -6,7 +6,8 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
          TTL_MOVE_EDIT } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { $, dmyDate, donorById, emptyBox, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPlan, loanVia,
+import { contactBandHTML, contactBandInner } from '../band.js';
+import { $, dmyDate, donorById, initials, emptyBox, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPlan, loanVia,
          monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, sum, update, val } from '../domain.js';
 
 // תאריך מלא, או חודש בלבד כשהיום אינו ידוע.
@@ -367,8 +368,7 @@ function loanWinHTML(l) {
   var kind = l ? l.kind || '' : '', uneq = !!(l && Array.isArray(l.check_amounts) && l.check_amounts.length);
   var fin = l && +l.settle_amount > 0 ? 'set' : (l && +l.repay_total > +l.amount ? 'int' : '');
   var note = l ? [l.repay_terms, l.note].filter(Boolean).join('\n') : '';
-  var band = '<div class="cp-band cw-band ln-band" id="ln-band">' + loanBandHTML(l) +
-    '<div class="cp-acts"><button class="cp-btn" data-act="loan-close" data-ks-leave aria-label="סגירה">' + icon('close') + '</button></div></div>';
+  var band = contactBandHTML(loanBand(l));
   // חלק א — פרטי ההלוואה
   var p1 = '<section class="ln-p1"><h3>פרטי ההלוואה</h3>' +
     '<div class="ln-p1-row">' +
@@ -444,13 +444,15 @@ function loanWinHTML(l) {
       '<div class="ln-split"><div class="ln-form" data-ks>' + p1 + p2 + '</div>' + moves + '</div>' + foot + '</div>' });
 }
 // הפס — המלווה, הסוג והסטטוס, והנותר להחזיר מתוך הסכום להחזר
-function loanBandHTML(l) {
-  if (!l) return '<div class="cp-who"><h3>הלוואה חדשה</h3></div>';
-  var cur = curMonth();
-  return '<div class="cp-who"><h3>' + esc(lenderOf(l)) + '</h3></div>' +
-    '<div class="cp-sum"><span><small>קרן</small><b>' + ils(l.amount) + '</b></span>' +
-      (loanInterest(l) > 0 ? '<span><small>היתר עסקה</small><b>' + ils(loanInterest(l)) + '</b></span>' : '') +
-      '<span class="left"><small>נותר להחזיר</small><b>' + ils(loanLeft(l, cur)) + '</b></span></div>';
+// הפס — «כרטיס איש קשר» (app/band.js), כמו בכרטיס התורם: העיגול והמלווה, ומתחתם הקרן, היתר העסקה והנותר להחזיר
+function loanBand(l) {
+  var o = { id: 'ln-band', close: { act: 'loan-close', attrs: ' data-ks-leave' } };
+  if (!l) { o.av = icon('loans'); o.name = 'הלוואה חדשה'; return o; }
+  var name = lenderOf(l), cur = curMonth();
+  o.av = name ? esc(initials(name)) : icon('loans'); o.name = name;
+  o.sub = esc(l.kind === 'checks' ? 'החזר צ׳קים' : 'הסדר או תאריך');
+  o.sum = [['קרן', ils(l.amount)]].concat(loanInterest(l) > 0 ? [['היתר עסקה', ils(loanInterest(l))]] : [], [['נותר להחזיר', ils(loanLeft(l, cur)), 'left']]);
+  return o;
 }
 // התנועות — מעליהן הוספה (סכום · תאריך · הערה), ובתשלומים — גם לוח התשלומים
 function loanMovesHTML(l) {
@@ -502,7 +504,7 @@ function loansPartial() {
   if (lw && (!key || has.dataset.key !== key)) { lw.remove(); lw = null; }
   if (key && !lw) { view.insertAdjacentHTML('beforeend', loanWinHTML(l)); loansAfter(); }
   else if (lw && l) {
-    $('#ln-band').innerHTML = loanBandHTML(l) + '<div class="cp-acts"><button class="cp-btn" data-act="loan-close" data-ks-leave aria-label="סגירה">' + icon('close') + '</button></div>';
+    $('#ln-band').innerHTML = contactBandInner(loanBand(l));
     // התנועות — רק כשלא מקלידים בהן
     var mv = $('#ln-moves');
     if (mv && !mv.contains(document.activeElement)) mv.innerHTML = loanMovesHTML(l);

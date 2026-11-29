@@ -8,6 +8,7 @@ import { LK_AMBASSADOR, LK_METHOD, MSG_AMOUNT_POSITIVE, MSG_SHT_AMB, MSG_SHT_DUP
 import { gauthUser } from '../../core/gauth.js';
 import { S, state } from '../state.js';
 import { icon } from '../icons.js';
+import { contactBandHTML } from '../band.js';
 import { $, canSettings, selectHTML, donorById, emptyBox, gSortDonors, ils, initials, insert, lookupLabels, nowISO, nullable, num, pendRowKey,
          update, val } from '../domain.js';
 
@@ -282,18 +283,13 @@ function shtCardHTML(p) {
                ['ניסה לתרום', p.tried], ['הערות', p.note]].filter(function (f) { return f[1]; });
   var hist = cs.filter(function (c) { return !cur || c.client_id !== cur.client_id; }).reverse();
   var h = '<div class="copen sht-card cw-card">' +
-    '<div class="cp-band cw-band">' +
-      '<span class="cp-av">' + (name ? esc(initials(name)) : icon('call')) + '</span>' +
-      '<div class="cp-who"><h3>' + esc(name || MSG_SHT_NO_NAME) + '</h3>' +
-        ((p.donor_client_id || personAmb(p)) ? '<div class="cp-chips">' + (personAmb(p) ? '<span>' + esc(personAmb(p)) + '</span>' : '') +
-          (p.donor_client_id ? '<span>כרטיס בגיוס</span>' : '') + '</div>' : '') + '</div>' +
-      '<div class="sht-side"><div class="cp-acts">' +
-        '<a class="cp-btn" href="tel:' + esc(p.phone) + '" aria-label="חיוג" title="חיוג">' + icon('call') + '</a>' +
-        '<a class="cp-btn" href="' + esc(waLink(p.phone)) + '" target="_blank" rel="noopener noreferrer" aria-label="וואטסאפ" title="וואטסאפ">' + icon('whatsapp') + '</a>' +
-        '<button class="cp-btn" data-act="sht-edit" data-id="' + id + '" aria-label="עריכת הפרטים" title="עריכת הפרטים">' + icon('edit') + '</button>' +
-        '<button class="cp-btn" data-act="sht-close" aria-label="סגירה">' + icon('close') + '</button>' +
-      '</div><span class="sht-phone" dir="ltr">' + esc(phoneShow(p.phone)) + '</span></div>' +
-    '</div><div class="cp-body" data-ks-area>';
+    // הפס — «כרטיס איש קשר» (app/band.js), כמו בכרטיס התורם: העיגול והשם, הטלפון והתגיות מתחתם, וחיוג · וואטסאפ · עריכה
+    contactBandHTML({ av: name ? esc(initials(name)) : icon('call'), name: name || MSG_SHT_NO_NAME,
+      sub: '<span dir="ltr">' + esc(phoneShow(p.phone)) + '</span>' + (personAmb(p) ? '<i>' + esc(personAmb(p)) + '</i>' : '') + (p.donor_client_id ? '<i>כרטיס בגיוס</i>' : ''),
+      acts: [{ ic: 'call', l: 'חיוג', href: 'tel:' + p.phone }, { ic: 'whatsapp', l: 'וואטסאפ', href: waLink(p.phone), blank: true },
+             { ic: 'edit', l: 'עריכה', act: 'sht-edit', id: p.client_id }],
+      close: { act: 'sht-close' } }) +
+    '<div class="cp-body" data-ks-area>';
   if (facts.length) h += '<dl class="sht-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>';
   h += '<div class="fld"><span>שגריר מטלפן *</span>' +
       comboHTML('sht-amb', { id: 'sht-amb', label: 'שגריר מטלפן', placeholder: 'הקלדה לסינון…',
