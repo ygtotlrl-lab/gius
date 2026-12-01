@@ -742,3 +742,8 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* סימון עלויות המימון — בשורת המקרא, בלי מסגרת */
 .fl-lg > .fl-lg-fin{background:none;border:0;padding:var(--sp-1) 0;font-size:var(--fs-2);color:var(--text-3)}
 .fl-legend i.fl-sw.int{background:linear-gradient(to top,var(--warn) 50%,color-mix(in srgb,var(--warn) 38%,var(--card)) 50%);vertical-align:-1px;margin-inline-end:var(--sp-2)}
+/* הכפתור — הטקסט נשבר לשורות ואינו נכנס מתחת לחץ; והחץ בתא משלו, ממורכז לגובה (svg בתוך span רגיל יושב על קו הבסיס ונמוך מהאמצע) */
+.ix-kbtn{white-space:normal;align-items:center}
+.ix-kbtn .ix-btn-t{flex:1;min-width:0}
+.ix-kbtn .ix-btn-c{flex:none;display:grid;place-items:center;align-self:center}
+.ix-kbtn .ix-btn-c .ico{display:block}
