@@ -631,8 +631,7 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .cs-dots .ln-dot-c b{font-size:var(--fs-3)}
 .cs-dots .ln-dot-t{font-size:var(--fs-1)}
 .cs-dots small{font-size:11px}
-/* VIP — בצבע האפליקציה, במסגרת זהב */
-.cs-dots .ln-dot.vip .ln-dot-c{box-shadow:inset 0 0 0 3px var(--gold,var(--warn))}
+
 /* בהלוואות — שתי שורות של חמישה עיגולים, כמו בכרטיסים, וכותרת קטנה לכל שורה */
 .ln-dash{margin-top:var(--sp-6);padding-top:var(--sp-5);border-top:1px dashed var(--border)}
 .ln-dash .cs-dots{margin-top:0;padding-top:0;border-top:0}
@@ -711,3 +710,7 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* מה שהסתיים — הלוואה שהוחזרה והתחייבות שנגבתה: הנותר (0) בירוק, והשורה שקופה מעט — אינה בפעילות */
 .ln-row.done,.pl.done{opacity:.6}
 .ln-row.done .ln-r-end b,.pl.done .pl-end > b{color:var(--ok)}
+/* בהלוואות — העיגול כולו בצבע המצב: חוב והלוואות אדום, החזרים ירוק, עלויות מימון זהב */
+.ln-dash .ln-dot.bad .ln-dot-c{background:var(--bad-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)}
+.ln-dash .ln-dot.ok .ln-dot-c{background:var(--ok-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)}
+.ln-dash .ln-dot.gold .ln-dot-c{background:var(--warn-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--warn) 35%,transparent)}
