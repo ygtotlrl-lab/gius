@@ -724,15 +724,21 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* עיגולי הסיכום במדד הכללי — כמו בדשבורד ההלוואות; מספר העיגולים בשורה לפי הרשימה */
 .ix-dots.ln-dash{margin:0 0 var(--sp-6);padding:0;border:0}
 .ix-dots .cs-dots{grid-template-columns:repeat(var(--n,5),minmax(0,1fr));margin:0;padding:0;border:0}
-.fl-legend + .ix-dots,.fl-note + .ix-dots{margin-top:var(--sp-6)}
 /* שני הכפתורים של סוגי ההלוואות — בשורה אחת, והמדד שנפתח מתחתיהם */
 .ix-kbtn{justify-content:space-between;text-align:start;padding:var(--sp-4) var(--sp-5)}
 .ix-kbtn .ix-btn-t{font-size:var(--fs-3)}
 .ix-kbtn.on{box-shadow:inset 0 0 0 2px var(--brand-fill)}
 .ix-kbtns + .ix-sub-wrap,.ix-sub-wrap + .ix-sub-wrap{margin-top:var(--sp-5)}
 .ix-sub-wrap > .ix-nested{padding:var(--sp-5)}
-/* שבעה עיגולים — שורה אחת, ובטלפון ארבעה בשורה */
-@media not all and (min-width:640px){ .ix-dots .cs-dots{grid-template-columns:repeat(4,minmax(0,1fr))} }
+/* העיגולים — בקו מקווקו מתחת למקרא: שלושת עיגולי הסך וארבעת עיגולי הממוצע בשורה אחת, וקו מפריד ביניהם;
+   בטלפון — הסך בשורה והממוצע בשורה שמתחתיה, והקו ביניהן */
+.ix-dots2{display:flex;gap:var(--sp-5);margin:var(--sp-6) 0;padding-top:var(--sp-6);border-top:1px dashed var(--border)}
+.ix-dots2 > .ix-dots{margin:0;min-width:0}
+.ix-dots2 > .ix-dots:first-child{flex:3} .ix-dots2 > .ix-dots:last-child{flex:4;padding-inline-start:var(--sp-5);border-inline-start:1px solid var(--border)}
+@media not all and (min-width:640px){
+  .ix-dots2{flex-direction:column}
+  .ix-dots2 > .ix-dots:last-child{padding:var(--sp-5) 0 0;border-inline-start:0;border-top:1px solid var(--border)}
+}
 /* סימון עלויות המימון — בשורת המקרא, בלי מסגרת */
 .fl-lg > .fl-lg-fin{background:none;border:0;padding:var(--sp-1) 0;font-size:var(--fs-2);color:var(--text-3)}
 .fl-legend i.fl-sw.int{background:linear-gradient(to top,var(--warn) 50%,color-mix(in srgb,var(--warn) 38%,var(--card)) 50%);vertical-align:-1px;margin-inline-end:var(--sp-2)}

@@ -234,7 +234,7 @@ function indicesHTML(all) {
     return '<div class="ix-sub-wrap open">' + indexHTML(all, { key: x.key, kind: x.k, title: x.title, name: x.title.replace('הלוואות ', 'החוב '), nested: true, bars: x.bars,
               legend: lg([['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) }) + '</div>';
   }).join('');
-  return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב הכללי', after: ixDots('', ixSumHTML(all).concat(ixAvgHTML(all))) + ixMixHTML(all) + subs, summary: '',
+  return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב הכללי', after: '<div class="ix-dots2">' + ixDots('', ixSumHTML(all)) + ixDots('', ixAvgHTML(all)) + '</div>' + ixMixHTML(all) + subs, summary: '',
       bars: function (f) { return [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.interest, f.finance),
                                    { v: f.long + f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repaid, cls: 'rep', lbl: 'החזרים' }]; },
       legend: lg([['inc', 'הכנסות'], ['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) });
