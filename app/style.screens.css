@@ -733,3 +733,6 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .ix-sub-wrap > .ix-nested{padding:var(--sp-5)}
 /* שבעה עיגולים — שורה אחת, ובטלפון ארבעה בשורה */
 @media not all and (min-width:640px){ .ix-dots .cs-dots{grid-template-columns:repeat(4,minmax(0,1fr))} }
+/* סימון עלויות המימון — בשורת המקרא, בלי מסגרת */
+.fl-lg > .fl-lg-fin{background:none;border:0;padding:var(--sp-1) 0;font-size:var(--fs-2);color:var(--text-3)}
+.fl-legend i.fl-sw.int{background:linear-gradient(to top,var(--warn) 50%,color-mix(in srgb,var(--warn) 38%,var(--card)) 50%);vertical-align:-1px;margin-inline-end:var(--sp-2)}
