@@ -182,9 +182,9 @@ function ixSumHTML(all) {
   var s0 = shiftMonth(APP_FIRST_MONTH, -1), last = all.length ? all[all.length - 1] : { debt: 0 };
   var ch = last.debt - loanDebt(s0), since = ixSince();
   return [
-    ixDot('החוב היום', last.debt, 'bad'),
-    ixDot((ch > 0 ? 'עלה' : ch < 0 ? 'ירד' : 'השינוי') + ' מאז ' + since, ch, ch > 0 ? 'bad' : ch < 0 ? 'ok' : ''),
-    ixDot('עלויות מימון מאז ' + since, sum(all, function (f) { return f.finance; }), 'gold')];
+    ixDot('סך החוב', last.debt, 'bad'),
+    ixDot(ch < 0 ? 'סך ירידה' : 'סך עלייה', ch, ch > 0 ? 'bad' : ch < 0 ? 'ok' : ''),
+    ixDot('סך עלויות מימון', sum(all, function (f) { return f.finance; }), 'gold')];
 }
 function ixSince() { var fp = APP_FIRST_MONTH.split('-'); return MONTH_SHORT[+fp[1] - 1] + ' ' + fp[0]; }
 // ממוצע לחודש, מהחודש הראשון (בשורה אחת עם שלושת העיגולים הכלליים, בלי כותרת) — הכנסה · שינוי החוב (עלייה באדום, ירידה בירוק) · החזר · עלויות מימון
