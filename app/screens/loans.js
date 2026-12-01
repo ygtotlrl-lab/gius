@@ -255,8 +255,8 @@ function lineHTML(x) {
 }
 // השורה — הסכום ואייקון סוג ההחזר בימין, ובצד השני הנותר להחזיר (בולט) והסטטוס; ומתחת — הפירוט. שם המלווה — מעל הרכיב, לא בשורה.
 function loanRowHTML(l, cur, withName) {
-  var lines = loanLines(l);
-  return '<button class="ln-row' + (l.kind ? ' k-' + l.kind : '') + '" data-act="loan-open" data-id="' + esc(l.client_id) + '" aria-label="' + esc(lenderOf(l) + ' — ' + ils(l.amount)) + '">' +
+  var lines = loanLines(l), done = +l.amount > 0 && loanLeft(l, cur) <= 0;
+  return '<button class="ln-row' + (l.kind ? ' k-' + l.kind : '') + (done ? ' done' : '') + '" data-act="loan-open" data-id="' + esc(l.client_id) + '" aria-label="' + esc(lenderOf(l) + ' — ' + ils(l.amount)) + '">' +
     '<span class="ln-r-main">' + (withName ? '<b class="ln-r-name">' + esc(lenderOf(l)) + '</b>' : '') + '<span class="ln-r-top"><b class="ln-r-amt">' + esc(ils(l.amount)) + '</b>' + pendTag(pendRowKey('g_loans', l.client_id)) +
       (l.kind ? '<span class="ln-kic" title="' + esc(LOAN_KINDS[l.kind] + (l.kind === 'long' ? ' — ' + viaOf(l)[1] : '')) + '" aria-label="' + esc(LOAN_KINDS[l.kind]) + '">' + icon(l.kind === 'checks' ? 'cheque' : viaOf(l)[2]) + '</span>' : '') + '</span>' +
       (lines.length ? '<span class="ln-r-det">' + lines.map(lineHTML).join('') + '</span>' : '') + '</span>' +
