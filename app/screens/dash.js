@@ -181,22 +181,22 @@ function lg(items) {
 function ixSumHTML(all) {
   var s0 = shiftMonth(APP_FIRST_MONTH, -1), last = all.length ? all[all.length - 1] : { debt: 0 };
   var ch = last.debt - loanDebt(s0), since = ixSince();
-  return ixDots('', [
+  return [
     ixDot('החוב היום', last.debt, 'bad'),
     ixDot((ch > 0 ? 'עלה' : ch < 0 ? 'ירד' : 'השינוי') + ' מאז ' + since, ch, ch > 0 ? 'bad' : ch < 0 ? 'ok' : ''),
-    ixDot('עלויות מימון מאז ' + since, sum(all, function (f) { return f.finance; }), 'gold')]);
+    ixDot('עלויות מימון מאז ' + since, sum(all, function (f) { return f.finance; }), 'gold')];
 }
 function ixSince() { var fp = APP_FIRST_MONTH.split('-'); return MONTH_SHORT[+fp[1] - 1] + ' ' + fp[0]; }
-// ממוצע לחודש, מהחודש הראשון — הכנסה · שינוי החוב (עלייה באדום, ירידה בירוק) · החזר · עלויות מימון
+// ממוצע לחודש, מהחודש הראשון (בשורה אחת עם שלושת העיגולים הכלליים, בלי כותרת) — הכנסה · שינוי החוב (עלייה באדום, ירידה בירוק) · החזר · עלויות מימון
 function ixAvgHTML(all) {
   var n = Math.max(1, all.length), last = all.length ? all[all.length - 1] : { debt: 0 };
   var ch = (last.debt - loanDebt(shiftMonth(APP_FIRST_MONTH, -1))) / n;
   var avg = function (k) { return sum(all, function (f) { return f[k]; }) / n; };
-  return ixDots('ממוצע לחודש — מאז ' + ixSince(), [
+  return [
     ixDot('ממוצע הכנסה', avg('inc'), ''),
     ixDot(ch > 0 ? 'ממוצע עליית החוב' : 'ממוצע ירידת החוב', ch, ch > 0 ? 'bad' : ch < 0 ? 'ok' : ''),
     ixDot('ממוצע החזר', avg('repaid'), 'ok'),
-    ixDot('ממוצע עלויות מימון', avg('finance'), 'gold')]);
+    ixDot('ממוצע עלויות מימון', avg('finance'), 'gold')];
 }
 // «ממה מורכב החוב היום» — פס אחד בשני צבעים: הסדר או תאריך והחזר צ׳קים, ולכל אחד הסכום והשינוי שלו
 function ixMixHTML(all) {
@@ -233,7 +233,7 @@ function indicesHTML(all) {
     return '<div class="ix-sub-wrap open">' + indexHTML(all, { key: x.key, kind: x.k, title: x.title, name: x.title.replace('הלוואות ', 'החוב '), nested: true, bars: x.bars,
               legend: lg([['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) + FIN_NOTE }) + '</div>';
   }).join('');
-  return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב הכללי', after: ixSumHTML(all) + ixAvgHTML(all) + ixMixHTML(all) + subs, summary: '',
+  return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב הכללי', after: ixDots('', ixSumHTML(all).concat(ixAvgHTML(all))) + ixMixHTML(all) + subs, summary: '',
       bars: function (f) { return [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.interest, f.finance),
                                    { v: f.long + f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repaid, cls: 'rep', lbl: 'החזרים' }]; },
       legend: lg([['inc', 'הכנסות'], ['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) + FIN_NOTE });
