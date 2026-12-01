@@ -22,8 +22,6 @@ self.APP = Object.freeze({
     url: 'https://ygtotlrl-lab.github.io/gius/',
     // משפט שלם ולא שם בלבד — הפועל מתאים למין השם
     offlineLine: 'גיוס לא הצליח להתחבר.',
-    // צבע כפתור הניסיון החוזר בדף האופליין של המעטפת
-    accent: '#1c7278',
     // לעולם אינו יורד — בלי קידום המכשיר המותקן אינו מקבל את ה-APK החדש.
     versionCode: 45,
     versionName: '23.0',

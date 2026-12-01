@@ -1,7 +1,7 @@
 // sw.js — service worker של האפליקציה
 importScripts('./app.config.js');
 // מכאן נגזרת גרסת האפליקציה שבבאנר.
-var CACHE_NAME = self.APP.id + '-v464';
+var CACHE_NAME = self.APP.id + '-v465';
 
 var CORE = [
   './',
@@ -49,6 +49,7 @@ var CORE = [
   './app/main.js',
   './manifest.json',
   './icons/icon-192.edb680d1.png',
+  './icons/badge-96.286e4573.png',
   './icons/icon-512.7f9e73d9.png',
   './icons/icon-maskable-512.cd017e05.png',
 ];
