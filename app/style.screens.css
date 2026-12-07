@@ -746,3 +746,12 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .ix-kbtn .ix-btn-t{flex:1;min-width:0}
 .ix-kbtn .ix-btn-c{flex:none;display:grid;place-items:center;align-self:center}
 .ix-kbtn .ix-btn-c .ico{display:block}
+/* בורר סוג ההחזר — בדיוק בגובה שדה הסכום: הכפתורים בשורה אחת, בלי שבירת התווית */
+.ln-p1-row .inp,.ln-p1-row .combo-q,.ln-f-kind .ln-seg{box-sizing:border-box;height:calc(2 * var(--sp-5) + var(--fs-4) * 1.5 + 2px);min-height:0}
+.ln-f-kind .ln-seg{padding:var(--sp-1)}
+.ln-f-kind .ln-seg{grid-auto-columns:auto}
+.ln-f-kind .ln-seg button{white-space:nowrap;padding-block:0;padding-inline:var(--sp-3);font-size:var(--fs-3);gap:var(--sp-2)}
+@media (min-width:900px){ .ln-p1-row{grid-template-columns:minmax(6.5rem,1fr) auto} .ln-f-kind .ln-seg button{padding-inline:var(--sp-2)} }
+.ln-f-kind .ln-seg button .ico{width:16px;height:16px;flex:none}
+/* כרטיסים — בטלפון שורת המיון על כל הרוחב, והכפתורים ברוחב שווה */
+@media not all and (min-width:640px){ .list-tools .tools-row .seg{display:grid;flex:1 1 100%;width:100%} }

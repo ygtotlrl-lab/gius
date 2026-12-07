@@ -18,10 +18,10 @@ function loanWhen(l, k) {
 }
 function mmYYYY(m) { return m ? m.slice(5, 7) + '/' + m.slice(0, 4) : ''; }
 
-// שדה תאריך, ולצדו חודש בלבד — אחד מהשניים נשמר.
+// שדה תאריך, ולצדו חודש בלבד — אחד מהשניים נשמר; תאריך שנבחר ממלא את החודש שלצדו.
 function whenFieldsHTML(id, label, l, k) {
   return '<div class="f2">' +
-    '<label class="fld"><span>' + label + '</span><input class="inp" type="date" id="' + id + '" value="' + esc(l && l[k + '_date'] ? l[k + '_date'] : '') + '"></label>' +
+    '<label class="fld"><span>' + label + '</span><input class="inp" type="date" id="' + id + '" data-chg="when-date" data-m="' + id + '-m" value="' + esc(l && l[k + '_date'] ? l[k + '_date'] : '') + '"></label>' +
     '<label class="fld"><span>או חודש בלבד</span><input class="inp" type="month" id="' + id + '-m" value="' + esc(l && l[k + '_month'] ? l[k + '_month'] : '') + '"></label>' +
   '</div>';
 }
@@ -377,7 +377,7 @@ function loanWinHTML(l) {
         seg('loan-kind', kind, [['checks', 'החזר צ׳קים', 'cheque'], ['long', 'הסדר או תאריך', 'calendar']], 'סוג ההחזר') + '</div>' +
     '</div>' +
     '<div class="f2">' +
-      '<label class="fld"><span>תאריך לקיחה *</span><input class="inp" type="date" id="o-taken" value="' + esc(l && l.taken_date ? l.taken_date : '') + '"></label>' +
+      '<label class="fld"><span>תאריך לקיחה *</span><input class="inp" type="date" id="o-taken" data-chg="when-date" data-m="o-taken-m" value="' + esc(l && l.taken_date ? l.taken_date : '') + '"></label>' +
       '<label class="fld"><span>או חודש בלבד</span><input class="inp" type="month" id="o-taken-m" value="' + esc(l && l.taken_month ? l.taken_month : '') + '"></label>' +
     '</div>' +
     '<label class="fld"><span>תנאי החזר / הערות</span><textarea class="inp" id="o-note" rows="2">' + esc(note) + '</textarea></label>' +
