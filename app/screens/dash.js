@@ -130,7 +130,7 @@ function colHTML(m, bars, max, tgt, big, extra) {
 }
 
 // מדד — כותרת: כמה החוב עלה (אדום, חץ למעלה) או ירד (ירוק, חץ למטה) מתחילת התקופה, והחוב היום;
-// ועמודה לכל חודש — bars(f), ומעליהן קו החוב בסוף כל חודש, בסולם משלו. o: key · title · name · bars · legend · sub (שורה משנית בכותרת) · cls
+// ועמודה לכל חודש — bars(f), ומעליהן קו החוב בסוף כל חודש, בסולם משלו. o: key · title · name · since (מאיזו נקודה, בכותרת) · bars · legend · sub (שורה משנית בכותרת) · cls
 function indexHTML(all, o) {
   var start = loanDebt(shiftMonth(APP_FIRST_MONTH, -1), o.kind), now = all.length ? all[all.length - 1][o.key] : start, ch = now - start;
   var maxB = 1, maxD = 1;
@@ -144,7 +144,8 @@ function indexHTML(all, o) {
   var fp = APP_FIRST_MONTH.split('-');
   var startCol = '<div class="fl-col ix-start"><div class="fl-plot"><span class="ix-dot" style="--v:' + dv(start) + '" title="' + esc('החוב בתחילת התקופה ' + ils(start)) + '"><b>' + esc(kShort(start)) + '</b></span></div>' +
     '<span class="fl-lab">' + esc('תחילת ' + MONTH_SHORT[+fp[1] - 1] + ' ' + fp[0].slice(2)) + '</span></div>';
-  var head = o.summary != null ? o.summary : ixTitle(ch, ch > 0 ? o.name + ' עלה ב־' + ils(ch) : ch < 0 ? o.name + ' ירד ב־' + ils(-ch) : o.name + ' לא השתנה');
+  var sn = o.since ? ' ' + o.since : '';
+  var head = o.summary != null ? o.summary : ixTitle(ch, ch > 0 ? o.name + ' עלה' + sn + ' ב־' + ils(ch) : ch < 0 ? o.name + ' ירד' + sn + ' ב־' + ils(-ch) : o.name + ' לא השתנה' + sn);
   // מדד בתוך מדד (o.nested) — בלי כרטיס ובלי כותרת: הכפתור שפתח אותו הוא הכותרת; o.after — תוכן בסוף הרכיב
   var tag = o.nested ? 'div' : 'section';
   return '<' + tag + ' class="' + (o.nested ? 'ix ix-nested' : 'card ix') + '">' + (o.nested ? '' : '<h2>' + esc(o.title) + '</h2>') + head +
@@ -234,7 +235,8 @@ function indicesHTML(all) {
     return '<div class="ix-sub-wrap open">' + indexHTML(all, { key: x.key, kind: x.k, title: x.title, name: x.title.replace('הלוואות ', 'החוב '), nested: true, bars: x.bars,
               legend: lg([['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) }) + '</div>';
   }).join('');
-  return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב הכללי', after: '<div class="ix-dots2">' + ixDots('', ixSumHTML(all)) + ixDots('', ixAvgHTML(all)) + '</div>' + ixMixHTML(all) + subs, summary: '',
+  // הכותרת — כמו במדד החודש: חץ בצבע וכמה החוב עלה או ירד, מתחילת החודש הראשון (נקודת ההתחלה של הקו)
+  return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב', since: 'מתחילת ' + ixSince(), after: '<div class="ix-dots2">' + ixDots('', ixSumHTML(all)) + ixDots('', ixAvgHTML(all)) + '</div>' + ixMixHTML(all) + subs,
       bars: function (f) { return [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.interest, f.finance),
                                    { v: f.long + f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repaid, cls: 'rep', lbl: 'החזרים' }]; },
       legend: lg([['inc', 'הכנסות'], ['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) });
