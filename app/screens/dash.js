@@ -327,10 +327,10 @@ function viewDash() {
     // «קבלה» — רכיב הליבה: קבוצה לכל יום (התאריך של התשלום, ובלעדיו החודש); מה שטרם נסלק — מקווקו והסכום אפור.
     h += receiptHTML(shown.map(function (t) {
       var p = pledgeById(t.pledge_client_id);
-      return { day: txnWhen(t), amt: ils(monthAmount(t)), method: t.method || '', ico: icon(methodIcon(t.method)),
-        who: '<b>' + esc(donorName(t.donor_client_id)) + pendTag(pendRowKey('g_txns', t.client_id)) + '</b>' +
-          '<small>' + esc((p && (p.pledge_type || p.section)) || '—') + (txnSoLabel(t) ? ' · ' + esc(txnSoLabel(t)) : '') + '</small>',
-        dashed: !t.cleared, muted: !t.cleared, title: t.cleared ? '' : 'טרם נסלק', act: 'card-go', id: t.donor_client_id };
+      return { date: t.txn_date || t.txn_month, dateText: txnWhen(t), n: Math.round(monthAmount(t)), method: t.method || '', ico: icon(methodIcon(t.method)),
+        who: esc(donorName(t.donor_client_id)) + pendTag(pendRowKey('g_txns', t.client_id)),
+        sub: esc((p && (p.pledge_type || p.section)) || '—') + (txnSoLabel(t) ? ' · ' + esc(txnSoLabel(t)) : ''),
+        tag: t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>', muted: !t.cleared, act: 'card-go', id: t.donor_client_id };
     }));
   }
   if (list.length > 3) h += '<button class="btn ghost pay-more" data-act="dash-pay-all" aria-expanded="' + (state.dashPayAll ? 'true' : 'false') + '">' +

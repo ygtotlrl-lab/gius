@@ -144,7 +144,7 @@ function dueItems() {
     if (plan.length) {
       plan.forEach(function (p) {
         if (!(p.left > 0) || !p.d) return;
-        var late = p.d < today, sub = 'תשלום ' + p.i + ' מתוך ' + p.n + ' · ' + dmyDate(p.d);
+        var late = p.d < today, sub = 'תשלום ' + p.i + ' מתוך ' + p.n;
         if (late) items.push({ m: '', late: true, l: l, a: p.left, sub: sub, v: v, d: p.d });
         else if (p.m <= shiftMonth(cur, 12)) items.push({ m: p.m, l: l, a: p.left, sub: sub, v: v, d: p.d });
       });
@@ -152,7 +152,7 @@ function dueItems() {
     }
     var bal = loanLeft(l, cur), d = loanDueMonth(l);
     if (!(bal > 0) || !d) return;
-    var sub = 'מועד ההחזר ' + loanWhen(l, 'last_check'), dd = l.last_check_date || d + '-01';
+    var sub = '', dd = l.last_check_date || d;
     if (d < cur) items.push({ m: '', late: true, l: l, a: bal, sub: sub, v: v, d: dd });
     else if (d <= shiftMonth(cur, 12)) items.push({ m: d, l: l, a: bal, sub: sub, v: v, d: dd });
   });
@@ -163,10 +163,11 @@ function dueBodyHTML() {
   var h = '<div class="ln-wsec"><h3>בשנה הקרובה<span class="cnt">' + items.length + '</span><span class="sp">' + esc(ils(total)) + '</span></h3>' +
     '<p class="ln-lead">הלוואות בהסדר או תאריך שנקבע להן מועד, ובתשלומים — כל תשלום שיש לו תאריך. הלוואה בלי מועד אינה ברשימה — כדאי לקבוע לה מועד.</p>';
   if (!items.length) return h + emptyBox('loans', 'אין עדיין תאריכי פירעון בשנה הקרובה') + '</div>';
+  var anyLate = items.some(function (it) { return it.late; });
   return h + '<div class="rc-list">' + receiptHTML(items.map(function (it) {
-    return { day: it.late ? 'באיחור — עבר המועד ולא נרשם החזר' : monthLabel(it.m), amt: esc(ils(it.a)), method: it.v[1], ico: icon(it.v[2]),
+    return { group: anyLate ? (it.late ? 'באיחור — עבר המועד ולא נרשם החזר' : 'במועד') : '', date: it.d, n: it.a, method: it.v[1], ico: icon(it.v[2]),
              dashed: it.late, cls: it.late ? 'ln-late' : '',
-             who: '<b>' + esc(lenderOf(it.l)) + '</b><small>' + esc(it.sub) + '</small>', act: 'loan-open', id: it.l.client_id };
+             who: esc(lenderOf(it.l)), sub: esc(it.sub), act: 'loan-open', id: it.l.client_id };
   })) + '</div></div>';
 }
 

@@ -1,5 +1,5 @@
 // app/screens/shtarot.js — שטרות: תור ההתרמה בטלפון
-import { getDeviceId, readNum } from '../../core/util.js';
+import { dayIso, getDeviceId, readNum } from '../../core/util.js';
 import { errToast, idEq, newClientId, pendTag } from '../../core/sync.js';
 import { ask, cardWinHTML, comboDef, comboHTML, comboValue, esc, methodGridHTML, methodIcon, receiptHTML,
          methodPick as coreMethodPick, openModal, toast } from '../../core/ui.js';
@@ -235,9 +235,9 @@ function shtGiveHTML() {
     var give = SHT_GIVE.indexOf(part[0]) >= 0;
     h += '<div class="list-sub">' + esc(SHT_STATUS[part[0]].l) + ' <span class="cnt">' + list.length + '</span></div>' + receiptHTML(list.map(function (c) {
       var p = personById(c.person_client_id);
-      return { day: whenShow(Date.parse(c.call_at)).slice(0, 5), amt: give ? (c.amount != null ? ils(c.amount) : '—') : '', cls: give ? '' : 'sht-noamt',
-        who: '<b>' + esc(personName(p) || MSG_SHT_NO_NAME) + pendTag(pendRowKey('g_shtar_calls', c.client_id)) + '</b>' +
-          '<small>' + esc([c.ambassador, c.note].filter(Boolean).join(' · ')) + '</small>',
+      return { date: dayIso(new Date(Date.parse(c.call_at))), n: give && c.amount != null ? c.amount : null, amt: give ? '—' : '', cls: give ? '' : 'sht-noamt',
+        who: esc(personName(p) || MSG_SHT_NO_NAME) + pendTag(pendRowKey('g_shtar_calls', c.client_id)),
+        sub: esc([c.ambassador, c.note].filter(Boolean).join(' · ')),
         method: give ? c.method || '' : '', ico: give && c.method ? icon(methodIcon(c.method)) : '', act: 'sht-open', id: p.client_id,
         tail: '<button class="btn soft sm" data-act="sht-next" data-id="' + esc(c.client_id) + '">' + icon('check') + 'סמן כ' + part[1] + '</button>' };
     }));
