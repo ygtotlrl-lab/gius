@@ -467,6 +467,7 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .cb-sum .bad b{color:var(--bad)} .cb-sum .ok b{color:var(--ok)} .cb-sum .gold b{color:var(--gold,var(--warn))}
 @media (min-width:640px){ .cb-name{font-size:var(--fs-6)} .cb-sum{padding-inline:max(var(--sp-6), calc((100% - 600px) / 2))} }
 /* בלי פעולות ובלי סיכום (הלוואה חדשה) — אוויר בתחתית הפס */
+.cb-note{font-style:italic;opacity:.9}
 .cb > .cb-name:last-child,.cb > .cb-sub:last-child,.cb > .cb-acts:last-child{margin-bottom:var(--sp-6)}
 
 /* הערת הכרטיס — מתחת לציר התשלומים */
@@ -709,7 +710,7 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* העיגולים — כולם בצבע האפליקציה, והמספר בלבד בצבע המצב */
 /* מה שהסתיים — הלוואה שהוחזרה והתחייבות שנגבתה: הנותר (0) בירוק, והשורה שקופה מעט — אינה בפעילות */
 .ln-row.done,.pl.done{opacity:.6}
-.ln-row.done .ln-r-end b,.pl.done .pl-end > b{color:var(--ok)}
+.ln-row.done .ln-r-end b{color:var(--ok)}
 /* בהלוואות — העיגול כולו בצבע המצב: חוב והלוואות אדום, החזרים ירוק, עלויות מימון זהב */
 .ln-dash .ln-dot.bad .ln-dot-c{background:var(--bad-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)}
 .ln-dash .ln-dot.ok .ln-dot-c{background:var(--ok-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)}
