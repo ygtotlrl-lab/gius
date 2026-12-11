@@ -152,7 +152,7 @@ public class MainActivity extends ShellActivity {
     // ל-signInWithIdToken של Supabase. הלקוח — לקוח ה-Web של הפרויקט (הקהל של האסימון); לקוח האנדרואיד נבדק בחתימה.
     private static final String GOOGLE_ORIGIN = "https://ygtotlrl-lab.github.io";
     private static final Set<String> GOOGLE_ORIGINS = new HashSet<>(Arrays.asList(GOOGLE_ORIGIN));
-    private static final String GOOGLE_CLIENT = "1083124359240-4umlnm6fic0locuq2tm8m4q6udmbrgdv.apps.googleusercontent.com";
+    private static final String GOOGLE_CLIENT = "761219030756-mcil99akd1m2kph4mn6h6peaa1b9nr2s.apps.googleusercontent.com";
 
     @Override
     protected void installGoogle() {
