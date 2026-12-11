@@ -13,8 +13,8 @@ android {
         applicationId "com.gius.app"
         minSdk 21
         targetSdk 34
-        versionCode 56
-        versionName "23.3"
+        versionCode 57
+        versionName "23.4"
     }
 
     buildTypes {
