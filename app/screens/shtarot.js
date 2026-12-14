@@ -1,4 +1,5 @@
 // app/screens/shtarot.js — שטרות: תור ההתרמה בטלפון
+import { richHTML, richShow } from '../../core/rich.js';
 import { dayIso, getDeviceId, readNum } from '../../core/util.js';
 import { errToast, idEq, newClientId, pendTag } from '../../core/sync.js';
 import { ask, cardWinHTML, comboDef, comboHTML, comboValue, esc, methodGridHTML, methodIcon, receiptHTML,
@@ -237,7 +238,7 @@ function shtGiveHTML() {
       var p = personById(c.person_client_id);
       return { date: dayIso(new Date(Date.parse(c.call_at))), n: give && c.amount != null ? c.amount : null, amt: give ? '—' : '', cls: give ? '' : 'sht-noamt',
         who: esc(personName(p) || MSG_SHT_NO_NAME) + pendTag(pendRowKey('g_shtar_calls', c.client_id)),
-        sub: esc([c.ambassador, c.note].filter(Boolean).join(' · ')),
+        sub: [esc(c.ambassador || ''), c.note ? richShow(c.note) : ''].filter(Boolean).join(' · '),
         method: give ? c.method || '' : '', ico: give && c.method ? icon(methodIcon(c.method)) : '', act: 'sht-open', id: p.client_id,
         tail: '<button class="btn soft sm" data-act="sht-next" data-id="' + esc(c.client_id) + '">' + icon('check') + 'סמן כ' + part[1] + '</button>' };
     }));
@@ -310,7 +311,7 @@ function shtCardHTML(p) {
       methodGridHTML({ target: 'sht-method', list: lookupLabels(LK_METHOD), cur: cur ? cur.method || '' : '', label: 'אמצעי',
                        ico: function (l) { return icon(methodIcon(l)); } }) + '</div></div>' +
     '<label class="fld" id="sht-when-box"' + (st === 'cb' ? '' : ' hidden') + '><span>מתי לחזור</span><input class="inp" type="datetime-local" id="sht-when" value="' + esc(cur ? localInput(cur.callback_at) : '') + '"></label>' +
-    '<label class="fld"><span>סיכום השיחה</span><textarea class="inp" id="sht-note" rows="3" placeholder="מה נאמר, מה הוסכם…">' + esc(cur ? cur.note || '' : '') + '</textarea></label>' +
+    '<label class="fld"><span>סיכום השיחה</span>' + richHTML('sht-note', cur ? cur.note : '', { cls: 'inp', ph: 'מה נאמר, מה הוסכם…' }) + '</label>' +
     '<div class="btnrow sht-save"><button class="btn" data-act="sht-call-save" data-ksave>' + icon('save') + (cur ? 'עדכון השיחה' : 'שמירת השיחה') + '</button></div></div>';
   if (hist.length) {
     h += '<div class="sec-t">שיחות קודמות<span class="cnt">' + hist.length + '</span></div><div class="sht-hist">' + hist.map(function (c) {
@@ -319,7 +320,7 @@ function shtCardHTML(p) {
         pendTag(pendRowKey('g_shtar_calls', c.client_id)) + '</div>' +
         ((c.amount != null || c.method) ? '<div><b>' + (c.amount != null ? ils(c.amount) : '') + '</b> ' + esc(c.method || '') + '</div>' : '') +
         (c.status === 'cb' && c.callback_at ? '<div><small>לחזור ב-' + esc(whenShow(Date.parse(c.callback_at))) + '</small></div>' : '') +
-        (c.note ? '<div class="sht-hn">' + esc(c.note) + '</div>' : '') + '</div>';
+        (c.note ? '<div class="sht-hn">' + richShow(c.note) + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   }
   h += '<div class="sht-nav">' +
@@ -488,7 +489,7 @@ function formCall(c) {
       methodGridHTML({ target: 'sc-method', list: lookupLabels(LK_METHOD), cur: c.method || '', label: 'אמצעי',
                        ico: function (l) { return icon(methodIcon(l)); } }) + '</div></div>' +
     '<label class="fld" id="sc-when-box"' + (c.status === 'cb' ? '' : ' hidden') + '><span>מתי לחזור</span><input class="inp" type="datetime-local" id="sc-when" value="' + esc(localInput(c.callback_at)) + '"></label>' +
-    '<label class="fld"><span>סיכום השיחה</span><textarea class="inp" id="sc-note" rows="3">' + esc(c.note || '') + '</textarea></label>',
+    '<label class="fld"><span>סיכום השיחה</span>' + richHTML('sc-note', c.note, { cls: 'inp' }) + '</label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     '<button class="btn danger" data-act="sht-call-del" data-id="' + esc(c.client_id) + '">מחיקה</button>' +
     '<button class="btn" data-act="sht-call-update" data-id="' + esc(c.client_id) + '" data-ksave>' + icon('save') + 'שמירה</button>');

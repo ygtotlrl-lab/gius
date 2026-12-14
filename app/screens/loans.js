@@ -1,4 +1,5 @@
 // app/screens/loans.js — הלוואות
+import { richHTML, richShow } from '../../core/rich.js';
 import { dayToday, readNum } from '../../core/util.js';
 import { pendTag } from '../../core/sync.js';
 import { amtSet, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
@@ -252,7 +253,7 @@ function loanLines(l) {
 // שורת פירוט — שם השדה מודגש, והערך אחריו רגיל
 function lineHTML(x) {
   var i = x.indexOf(': ');
-  return '<span>' + (i > 0 ? '<b>' + esc(x.slice(0, i + 1)) + '</b> ' + esc(x.slice(i + 2)) : esc(x)) + '</span>';
+  return '<span>' + (i > 0 ? '<b>' + esc(x.slice(0, i + 1)) + '</b> ' + richShow(x.slice(i + 2)) : esc(x)) + '</span>';
 }
 // השורה — הסכום ואייקון סוג ההחזר בימין, ובצד השני הנותר להחזיר (בולט) והסטטוס; ומתחת — הפירוט. שם המלווה — מעל הרכיב, לא בשורה.
 function loanRowHTML(l, cur, withName) {
@@ -381,7 +382,7 @@ function loanWinHTML(l) {
       '<label class="fld"><span>תאריך לקיחה *</span><input class="inp" type="date" id="o-taken" data-chg="when-date" data-m="o-taken-m" value="' + esc(l && l.taken_date ? l.taken_date : '') + '"></label>' +
       '<label class="fld"><span>או חודש בלבד</span><input class="inp" type="month" id="o-taken-m" value="' + esc(l && l.taken_month ? l.taken_month : '') + '"></label>' +
     '</div>' +
-    '<label class="fld"><span>תנאי החזר / הערות</span><textarea class="inp" id="o-note" rows="2">' + esc(note) + '</textarea></label>' +
+    '<label class="fld"><span>תנאי החזר / הערות</span>' + richHTML('o-note', note, { cls: 'inp' }) + '</label>' +
     '<label class="fld"><span>סטטוס *</span><select class="inp" id="o-status"><option value="">— בחירה —</option>' + LOAN_STATUSES.map(function (s) {
       return '<option' + (l && l.status === s ? ' selected' : '') + '>' + esc(s) + '</option>';
     }).join('') + '</select></label>' +
