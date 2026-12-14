@@ -5,7 +5,7 @@ import { errToast, idEq, newClientId, pendTag } from '../../core/sync.js';
 import { ask, cardWinHTML, comboDef, comboHTML, comboValue, esc, methodGridHTML, methodIcon, receiptHTML,
          methodPick as coreMethodPick, openModal, toast } from '../../core/ui.js';
 import { LK_AMBASSADOR, LK_METHOD, MSG_AMOUNT_POSITIVE, MSG_SHT_AMB, MSG_SHT_DUP, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_PICK, MSG_SHT_STAR_B, MSG_SHT_STAR_T,
-         MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_RETRY_MS, SHT_STATUS, MSG_SAVE_ACT, MSG_SHT_CLEARED, MSG_SHT_CLEARED_OK, MSG_SHT_CLEARED_PRE, MSG_SHT_CLEARED_Q, MSG_SHT_DUP_Q, MSG_SHT_DUP_TITLE, TTL_CALL_EDIT, TTL_SHT_EDIT, TTL_SHT_NEW } from '../constants.js';
+         MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_RETRY_MS, SHT_STATUS, MSG_SAVE_ACT, MSG_SHT_CLEARED, MSG_SHT_CLEARED_OK, MSG_SHT_CLEARED_PRE, MSG_SHT_CLEARED_Q, MSG_SHT_DUP_Q, TTL_CALL_EDIT, TTL_SHT_EDIT, TTL_SHT_NEW } from '../constants.js';
 import { gauthUser } from '../../core/gauth.js';
 import { S, state } from '../state.js';
 import { icon } from '../icons.js';
@@ -601,7 +601,7 @@ function saveShtar(id) {
   var dup = shtDup(id, donor ? donorById(donor).name : name, phone);
   var go = function () { return id ? update('g_shtar_people', id, row) : insert('g_shtar_people', row); };
   if (!dup) return go();
-  return ask(MSG_SHT_DUP_TITLE, MSG_SHT_DUP + (personName(dup) || MSG_SHT_NO_NAME) + ' · ' + phoneShow(dup.phone) + MSG_SHT_DUP_Q, MSG_SAVE_ACT)
+  return ask(MSG_SAVE_ACT, MSG_SHT_DUP + (personName(dup) || MSG_SHT_NO_NAME) + ' · ' + phoneShow(dup.phone) + MSG_SHT_DUP_Q, MSG_SAVE_ACT)
     .then(function (yes) { return yes ? go() : undefined; });
 }
 
