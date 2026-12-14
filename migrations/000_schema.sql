@@ -995,13 +995,6 @@ end $$;
 revoke all on function public.g_loans_done_check() from public, anon, authenticated;
 
 
--- הפעם הראשונה — ההלוואות שכבר הוחזרו נרשמות בלי התראה
-insert into public.g_loan_done (loan_client_id)
-select l.client_id from public.g_loans l
- where not coalesce(l.deleted, false) and coalesce(l.amount, 0) > 0
-   and public.g_loan_left(l, to_char(now() at time zone 'Asia/Jerusalem', 'YYYY-MM')) <= 0
-on conflict do nothing;
-
 create or replace function public.g_loans_done_trg()
 returns trigger language plpgsql security definer set search_path to 'public' as $$
 begin perform g_loans_done_check(); return null; end $$;
@@ -1013,5 +1006,5 @@ drop trigger if exists g_loans_done on public.g_loans;
 create trigger g_loans_done after insert or update on public.g_loans
   for each statement execute function public.g_loans_done_trg();
 
--- צ׳ק שחודשו הגיע — ההלוואה נסגרת בלי תנועה; בדיקה יומית ב-08:05 בשעון ישראל
-select cron.schedule('g-loans-done', '5 6 * * *', 'select public.g_loans_done_check()');
+-- צ׳ק שחודשו הגיע — ההלוואה נסגרת בלי תנועה; בדיקה יומית ב-11:00 בשעון ישראל (בחורף 09:00 UTC ובקיץ 08:00 — רצה בשתיהן, ופועלת רק ב-11)
+select cron.schedule('g-loans-done', '0 8,9 * * *', $$select public.g_loans_done_check() where extract(hour from now() at time zone 'Asia/Jerusalem') = 11$$);
