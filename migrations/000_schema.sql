@@ -443,7 +443,6 @@ create table if not exists public.g_loans (
   lender text not null,
   amount numeric(14,2),
   taken_date date,
-  repay_terms text,
   last_check_date date,
   status text,
   note text,

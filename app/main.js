@@ -136,8 +136,8 @@ var PL_CFG = {
   table:  function () { return KV_TABLE; },
 };
 
-// עמודות שירדו מהמסד — g_pledges.initiated עבר לתשלום (g_txns.not_initiated).
-var DROPPED_COLS = { g_pledges: ['initiated'] };
+// עמודות שירדו מהמסד — g_pledges.initiated עבר לתשלום (g_txns.not_initiated), ו-g_loans.repay_terms אוחד בהערה (note).
+var DROPPED_COLS = { g_pledges: ['initiated'], g_loans: ['repay_terms'] };
 
 var PUSH_CFG = {
   tables: PUSH_TABLES,

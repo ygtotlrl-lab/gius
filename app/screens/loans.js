@@ -245,8 +245,7 @@ function loanLines(l) {
   if (i > 0) out.push('היתר עסקה: ' + ils(i));
   if (+l.settle_amount > 0 && l.kind === 'long') out.push('דמי התפשרות: ' + ils(l.settle_amount) + ' לחודש' + (+l.settle_count ? ', ' + l.settle_count + ' תשלומים' : ' — עד סגירת ההלוואה'));
   if (l.kind === 'long') { var mv = sum(movesOf(l.client_id), function (m) { return m.amount; }); if (mv) out.push('הוחזר: ' + ils(mv)); }
-  var note = [l.repay_terms, l.note].filter(Boolean).join(' · ');
-  if (note) out.push('הערה: ' + note);
+  if (l.note) out.push('הערה: ' + l.note);
   return out;
 }
 // השורה — מלווה (גדול) · הסכום · אייקון סוג ההחזר, ובצד השני הנותר להחזיר (בולט) והסטטוס; ומתחת — הפירוט. פס צבע בקצה לפי הסוג.
@@ -366,7 +365,7 @@ function loanWinHTML(l) {
   var id = l ? esc(l.client_id) : '', ld = l && l.donor_client_id ? donorById(l.donor_client_id) : null, cur = curMonth();
   var kind = l ? l.kind || '' : '', uneq = !!(l && Array.isArray(l.check_amounts) && l.check_amounts.length);
   var fin = l && +l.settle_amount > 0 ? 'set' : (l && +l.repay_total > +l.amount ? 'int' : '');
-  var note = l ? [l.repay_terms, l.note].filter(Boolean).join('\n') : '';
+  var note = l ? l.note || '' : '';
   var band = contactBandHTML(loanBand(l));
   // חלק א — פרטי ההלוואה
   var p1 = '<section class="ln-p1"><h3>פרטי ההלוואה</h3>' +
@@ -729,9 +728,8 @@ function saveLoan(id) {
   if (!kind) { toast(MSG_LOAN_KIND, null, 'warn'); return; }
   if (!td && !tm) { toast(MSG_LOAN_TAKEN, null, 'warn'); return; }
   if (!status) { toast(MSG_LOAN_STATUS, null, 'warn'); return; }
-  // תנאי ההחזר וההערה — שדה אחד, נשמר בהערה
   var row = { lender: lender, donor_client_id: dn ? donorId : null, amount: amount, kind: kind,
-              taken_date: td, taken_month: tm, repay_terms: null, status: status, note: nullable(val('o-note')) };
+              taken_date: td, taken_month: tm, status: status, note: nullable(val('o-note')) };
   if (kind === 'checks') {
     var n = readNum($('#o-ck-n'), 0), uneq = $('#o-ck-uneq').checked;
     if (!(n > 0) || n !== Math.round(n)) { toast(MSG_CK_COUNT, null, 'warn'); return; }
