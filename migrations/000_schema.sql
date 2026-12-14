@@ -935,3 +935,83 @@ create trigger g_users_history AFTER INSERT OR DELETE OR UPDATE ON public.g_user
 
 -- cron.schedule בשם קיים מעדכן את המשימה ואינו מוסיף שנייה
 select cron.schedule('g-dates', '0,30 * * * *', 'select net.http_post(url:=''https://zrftjkghhjhqzopvdzou.supabase.co/functions/v1/sh-gate'', headers:=''{"Content-Type":"application/json"}''::jsonb, body:=jsonb_build_object(''action'',''hook'',''app'',''gius'',''kind'',''dates'',''hook'',(select value #>> ''{}'' from public.sh_keys where key=''hook'')), timeout_milliseconds:=20000)');
+
+-- התראה כשהלוואה הוחזרה במלואה — «נותר להחזיר» ירד לאפס (כמו loanLeft שבאפליקציה, בחודש של היום).
+-- g_loan_done — רישום של השרת בלבד (אינו במראה): הלוואה שכבר התריעו עליה; חזרה לחוב (תנועה נמחקה, סכום שונה) — יוצאת ממנו.
+create table if not exists public.g_loan_done (
+  loan_client_id text primary key references public.g_loans(client_id) on delete cascade,
+  done_at timestamptz not null default now()
+);
+alter table public.g_loan_done enable row level security;
+revoke all on public.g_loan_done from anon, authenticated;
+
+create or replace function public.g_loan_left(l public.g_loans, cur text)
+returns numeric language sql stable set search_path to 'public' as $$
+  with mv as (
+    select coalesce(sum(amount) filter (where move_date is null or to_char(move_date, 'YYYY-MM') <= cur), 0) paid
+    from g_loan_moves where loan_client_id = l.client_id and not coalesce(deleted, false)
+  ), ck as (
+    select i, case when jsonb_typeof(l.check_amounts) = 'array' and jsonb_array_length(l.check_amounts) = l.check_count
+                   then coalesce((l.check_amounts ->> (i - 1))::numeric, 0) else coalesce(l.check_amount, 0) end a,
+           case when l.first_check_month is null then null
+                else to_char((l.first_check_month || '-01')::date + make_interval(months => i - 1), 'YYYY-MM') end m
+    from generate_series(1, case when l.kind = 'checks' then coalesce(l.check_count, 0) else 0 end) i
+  ), pl as (
+    select coalesce(sum(coalesce((p ->> 'a')::numeric, 0)), 0) tot, count(*) n
+    from jsonb_array_elements(case when l.kind <> 'checks' and jsonb_typeof(l.pay_plan) = 'array'
+      and coalesce(l.repay_via, case when coalesce(l.last_check_date::text, l.last_check_month) is not null then 'date' else 'nodate' end) <> 'nodate'
+      then l.pay_plan else '[]'::jsonb end) p
+  )
+  select greatest(0,
+    greatest(coalesce(l.amount, 0),
+      case when l.kind = 'checks' then (select coalesce(sum(a), 0) from ck)
+           when (select n from pl) > 0 then (select tot from pl)
+           else coalesce(l.repay_total, 0) end)
+    - case when l.kind = 'checks' then greatest((select paid from mv), (select coalesce(sum(a), 0) from ck where m is not null and m <= cur))
+           else (select paid from mv) end)
+$$;
+
+create or replace function public.g_loans_done_check()
+returns void language plpgsql security definer set search_path to 'public', 'extensions' as $$
+declare r record; cur text := to_char(now() at time zone 'Asia/Jerusalem', 'YYYY-MM');
+begin
+  delete from g_loan_done d using g_loans l
+   where l.client_id = d.loan_client_id and (coalesce(l.deleted, false) or g_loan_left(l, cur) > 0);
+  for r in select l.* from g_loans l
+            where not coalesce(l.deleted, false) and coalesce(l.amount, 0) > 0
+              and not exists (select 1 from g_loan_done d where d.loan_client_id = l.client_id)
+              and g_loan_left(l, cur) <= 0 loop
+    insert into g_loan_done (loan_client_id) values (r.client_id) on conflict do nothing;
+    perform net.http_post(
+      url := 'https://zrftjkghhjhqzopvdzou.supabase.co/functions/v1/sh-gate',
+      headers := jsonb_build_object('Content-Type', 'application/json'),
+      body := jsonb_build_object('action', 'hook', 'app', 'gius', 'kind', 'txn',
+        'hook', (select value #>> '{}' from sh_keys where key = 'hook'),
+        'title', 'הלוואה הוחזרה במלואה',
+        'body', coalesce(nullif(r.lender, ''), 'הלוואה') || ' · ₪' || to_char(r.amount, 'FM999,999,990')),
+      timeout_milliseconds := 20000);
+  end loop;
+end $$;
+revoke all on function public.g_loans_done_check() from public, anon, authenticated;
+
+
+-- הפעם הראשונה — ההלוואות שכבר הוחזרו נרשמות בלי התראה
+insert into public.g_loan_done (loan_client_id)
+select l.client_id from public.g_loans l
+ where not coalesce(l.deleted, false) and coalesce(l.amount, 0) > 0
+   and public.g_loan_left(l, to_char(now() at time zone 'Asia/Jerusalem', 'YYYY-MM')) <= 0
+on conflict do nothing;
+
+create or replace function public.g_loans_done_trg()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin perform g_loans_done_check(); return null; end $$;
+
+drop trigger if exists g_loan_moves_done on public.g_loan_moves;
+create trigger g_loan_moves_done after insert or update or delete on public.g_loan_moves
+  for each statement execute function public.g_loans_done_trg();
+drop trigger if exists g_loans_done on public.g_loans;
+create trigger g_loans_done after insert or update on public.g_loans
+  for each statement execute function public.g_loans_done_trg();
+
+-- צ׳ק שחודשו הגיע — ההלוואה נסגרת בלי תנועה; בדיקה יומית ב-08:05 בשעון ישראל
+select cron.schedule('g-loans-done', '5 6 * * *', 'select public.g_loans_done_check()');
