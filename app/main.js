@@ -265,9 +265,14 @@ function shtListRefresh() {
   if (box) box.innerHTML = shtListHTML(); else render();
 }
 
+// החלון של הכרטיס נבנה מחדש — הגלילה שבתוכו חוזרת למקומה, ולא לראש הכרטיס.
 function cardsRefresh() {
   var box = $('#cards-list');
-  if (box) box.innerHTML = cardRowsHTML(); else render();
+  if (!box) { render(); return; }
+  var cw = box.querySelector('.cw-card'), top = cw ? cw.scrollTop : 0;
+  box.innerHTML = cardRowsHTML();
+  cw = box.querySelector('.cw-card');
+  if (cw) cw.scrollTop = top;
 }
 
 // ── גרירה ──
