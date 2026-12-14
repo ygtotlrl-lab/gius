@@ -9,7 +9,7 @@ import { icon } from '../icons.js';
 import { snapShare } from '../../core/snap.js';
 import { $, dmyDate, donorById, donorFieldHTML, donorName, emptyBox, gSortPlan, ils, insert,
          lookupLabels, monthLabel, nextSort, nullable, pendRowKey, planActual, planOfMonth,
-         selectHTML, sum, update, val } from '../domain.js';
+         pauseBtnHTML, pauseTagHTML, selectHTML, sum, update, val } from '../domain.js';
 
 function viewPlan() {
   var m = state.planMonth, list = gSortPlan(planOfMonth(m));
@@ -69,13 +69,12 @@ function planRowHTML(r, img) {
   var pct = r.expected > 0 ? Math.min(100, Math.round(a / r.expected * 100)) : (a > 0 ? 100 : 0);
   return '<div class="pr' + (r.kind === 'התרמה' ? ' k-raise' : '') + (r.irrelevant ? ' irr' : '') + '">' +
     '<div class="pr-main"' + (img ? '' : ' data-act="plan-edit" data-id="' + id + '"') + '>' +
-      '<b>' + esc(donorName(r.donor_client_id)) + (img ? '' : pendTag(pendRowKey('g_plan_items', r.client_id))) + '</b>' +
+      '<b>' + esc(donorName(r.donor_client_id)) + (img ? '' : pendTag(pendRowKey('g_plan_items', r.client_id))) + (r.irrelevant ? pauseTagHTML('לא רלוונטי') : '') + '</b>' +
       '<small>' + esc([r.kind || '', r.care_date ? 'טיפול ' + dmyDate(r.care_date) : '', r.note].filter(Boolean).join(' · ')) + '</small>' +
     '</div>' +
     '<span class="pr-fig"><b>' + ils(a) + '</b> / ' + ils(r.expected) + '</span>' +
     '<div class="pr-bar"><i class="' + (pct >= 100 ? 'full' : '') + '" style="width:' + pct + '%"></i></div>' +
-    (img ? '' : '<button class="pr-menu" data-act="plan-irr" data-id="' + id + '" aria-pressed="' + !!r.irrelevant + '" title="' +
-      (r.irrelevant ? 'סימון כרלוונטי' : 'סימון כלא רלוונטי') + '" aria-label="' + (r.irrelevant ? 'סימון כרלוונטי' : 'סימון כלא רלוונטי') + '">' + icon('dots') + '</button>') +
+    (img ? '' : pauseBtnHTML('plan-irr', 'data-id="' + id + '"', r.irrelevant, 'סימון כלא רלוונטי', 'סימון כרלוונטי')) +
   '</div>';
 }
 

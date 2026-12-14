@@ -128,11 +128,16 @@
 .pr-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--border-2);overflow:hidden}
 .pr-bar i{display:block;height:100%;border-radius:3px;background:var(--gold)}
 .pr-bar i.full{background:var(--ok)}
-.pr-menu{position:absolute;inset-inline-end:var(--sp-1);top:50%;transform:translateY(-50%);background:none;border:0;color:var(--text-3);cursor:pointer;padding:0;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}
-.pr-menu .ico{width:18px;height:18px}
+.pr>.pause-btn{position:absolute;inset-inline-end:var(--sp-1);top:50%;transform:translateY(-50%)}
 .pr.irr{padding-block:var(--sp-2);opacity:var(--op-4)}
 .pr.irr .pr-bar,.pr.irr .pr-main small{display:none}
 .pr.irr .pr-main b{font-weight:500;font-size:var(--fs-2)}
+/* ── השהייה — כפתור אחד ותגית אחת: סימן ההשהייה המוכר (שני פסים); מושהה — מלא ברך הזהות ── */
+.pause-btn{flex:none;width:32px;height:32px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--text-3);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pause-btn .ico{width:17px;height:17px}
+.pause-btn.on{background:var(--brand-soft);border-color:transparent;color:var(--brand-ink)}
+.pause-tag{display:inline-flex;align-items:center;gap:3px;margin-inline-start:var(--sp-3);padding:1px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand-ink);font-size:var(--fs-1);font-weight:700;vertical-align:middle}
+.pause-tag .ico{width:12px;height:12px}
 
 /* ── המשימות — «רשימת עבודה»: עיגול סימון בצבע השלב, ותאריך היעד בשבב שמזהיר. ── */
 .tk{display:flex;align-items:flex-start;gap:var(--sp-4);padding:var(--sp-4) var(--sp-2);border-bottom:1px solid var(--border-2);cursor:pointer}
