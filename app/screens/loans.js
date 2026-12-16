@@ -8,8 +8,8 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
-import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPlan, loanVia,
-         monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, sum, update, val } from '../domain.js';
+import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, loanTakenMonth, loanVia,
+         monthKeyOf, monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, sum, update, val } from '../domain.js';
 
 // תאריך מלא, או חודש בלבד כשהיום אינו ידוע.
 function loanWhen(l, k) {
@@ -49,9 +49,11 @@ function signed(v) { return (v < 0 ? '−' : '') + ils(Math.abs(v)); }
 function startMonth() { return shiftMonth(APP_FIRST_MONTH, -1); }
 function debtChg(kind) { return loanDebt(curMonth(), kind) - loanDebt(startMonth(), kind); }
 function chgTxt(c) { return c > 0 ? 'עלה ב־' + kShort(c) : c < 0 ? 'ירד ב־' + kShort(-c) : 'ללא שינוי'; }
+// עיגול עם k — כפתור שפותח את התנועות שמאחוריו בחלון (`state.lnWin`)
 function dot(o) {
-  return '<div class="ln-dot ' + o.tone + '" title="' + esc(o.t + ' ' + ils(o.v)) + '"><span class="ln-dot-c"><b>' + esc(o.neg ? '−' + kShort(Math.abs(o.v)) : kShort(o.v)) + '</b></span>' +
-    '<span class="ln-dot-t">' + esc(o.t) + '</span>' + (o.sub ? '<small class="' + (o.subTone || '') + '">' + [].concat(o.sub).map(esc).join('<br>') + '</small>' : '') + '</div>';
+  var tag = o.k ? 'button' : 'div';
+  return '<' + tag + (o.k ? ' type="button" data-act="ln-win" data-k="' + o.k + '"' : '') + ' class="ln-dot ' + o.tone + '" title="' + esc(o.t + ' ' + ils(o.v)) + '"><span class="ln-dot-c"><b>' + esc(o.neg ? '−' + kShort(Math.abs(o.v)) : kShort(o.v)) + '</b></span>' +
+    '<span class="ln-dot-t">' + esc(o.t) + '</span>' + (o.sub ? '<small class="' + (o.subTone || '') + '">' + [].concat(o.sub).map(esc).join('<br>') + '</small>' : '') + '</' + tag + '>';
 }
 // מתחילת התקופה — סכום עלויות המימון מהחודש הראשון ועד החודש הנוכחי, לכל רכיב
 function finSince(k) {
@@ -76,8 +78,8 @@ function loanDashHTML() {
       { t: 'היתר עסקה', v: finSince('interest'), tone: 'gold' },
       { t: 'דמי התפשרות', v: finSince('settle'), tone: 'gold' }]) +
     row('החודש — ' + monthLabel(cur), [
-      { t: 'החזרים', v: f.repaid, tone: 'ok', sub: split(f.repLong, f.repInst) },
-      { t: 'הלוואות חדשות', v: f.added, tone: 'bad', sub: split(f.long, f.inst) },
+      { t: 'החזרים', v: f.repaid, tone: 'ok', sub: split(f.repLong, f.repInst), k: 'rep' },
+      { t: 'הלוואות חדשות', v: f.added, tone: 'bad', sub: split(f.long, f.inst), k: 'add' },
       { t: 'נטו', v: f.net, neg: f.net < 0, tone: f.net > 0 ? 'bad' : 'ok', sub: f.net > 0 ? 'החוב גדל' : f.net < 0 ? 'החוב קטן' : 'ללא שינוי' },
       { t: 'היתר עסקה', v: f.interest, tone: 'gold', sub: split(f.intLong, f.intInst) },
       { t: 'דמי התפשרות', v: f.settle, tone: 'gold', sub: split(f.setLong, 0) }]) +
@@ -171,6 +173,37 @@ function dueBodyHTML() {
              who: esc(lenderOf(it.l)), sub: esc(it.sub), act: 'loan-open', id: it.l.client_id };
   })) + '</div></div>';
 }
+
+// התנועות שמאחורי עיגולי «החודש» — «החזרים»: שורה לכל הלוואה שהוחזר בה החודש, בסכום הקרן שבעיגול (התאריך — התנועה האחרונה בחודש,
+// ובצ׳קים — החודש); «הלוואות חדשות»: שורה לכל הלוואה שנלקחה החודש. סכום השורות — המספר שבעיגול.
+var MONTH_WIN = { rep: 'החזרים החודש', add: 'הלוואות החודש' };
+function monthItems(k) {
+  var cur = curMonth(), prev = shiftMonth(cur, -1), out = [];
+  state.loans.forEach(function (l) {
+    var chk = loanIsChecks(l), v = chk ? ['', 'החזר צ׳קים', 'cheque'] : viaOf(l), a, d;
+    if (k === 'add') {
+      if (loanTakenMonth(l) !== cur) return;
+      a = +l.amount || 0; d = l.taken_date || cur;
+    } else {
+      a = loanPaidBy(l, cur) - loanPaidBy(l, prev);
+      if (!(a > 0)) return;
+      var mv = movesOf(l.client_id).filter(function (m) { return m.move_date && monthKeyOf(m.move_date) === cur; })
+        .map(function (m) { return m.move_date; }).sort();
+      d = mv.length ? mv[mv.length - 1] : cur;
+    }
+    out.push({ l: l, a: a, d: d, v: v });
+  });
+  return out.sort(function (x, y) { return x.d < y.d ? 1 : x.d > y.d ? -1 : lenderOf(x.l).localeCompare(lenderOf(y.l), 'he'); });
+}
+function monthBodyHTML(k) {
+  var items = monthItems(k), total = sum(items, function (it) { return it.a; });
+  var h = '<div class="ln-wsec"><h3>' + esc(monthLabel(curMonth())) + '<span class="cnt">' + items.length + '</span><span class="sp">' + esc(ils(total)) + '</span></h3>';
+  if (!items.length) return h + emptyBox('loans', k === 'add' ? 'אין עדיין הלוואות החודש' : 'אין עדיין החזרים החודש') + '</div>';
+  return h + '<div class="rc-list">' + receiptHTML(items.map(function (it) {
+    return { date: it.d, n: it.a, method: it.v[1], ico: icon(it.v[2]), who: esc(lenderOf(it.l)), cls: k === 'add' ? 'ln-new' : '', act: 'loan-open', id: it.l.client_id };
+  })) + '</div></div>';
+}
+function auxBodyHTML(k) { return k === 'chart' ? chartsBodyHTML() : MONTH_WIN[k] ? monthBodyHTML(k) : dueBodyHTML(); }
 
 // המלווה — הכרטיס שההלוואה משויכת אליו (`donor_client_id`), ובלעדיו — השם שהוקלד (`lender`)
 function lenderOf(l) { var d = l.donor_client_id ? donorById(l.donor_client_id) : null; return d ? d.name : l.lender || ''; }
@@ -496,7 +529,7 @@ function loansPartial() {
   var aux = $('#ln-w-aux'), want = state.lnWin || '';
   if (aux && aux.dataset.key !== want) { aux.remove(); aux = null; }
   if (want && !aux) view.insertAdjacentHTML('beforeend', auxWinHTML());
-  else if (aux) { var b = $('.ln-wbody', aux); if (b) b.innerHTML = want === 'chart' ? chartsBodyHTML() : dueBodyHTML(); }
+  else if (aux) { var b = $('.ln-wbody', aux); if (b) b.innerHTML = auxBodyHTML(want); }
   var lw = $('#ln-w-loan'), key = state.loansOpen || '', has = lw && $('.ln-win', lw);
   var l = key && key !== 'new' ? state.loans.find(function (x) { return x.client_id === key; }) : null;
   if (key && key !== 'new' && !l) key = state.loansOpen = '';
@@ -511,11 +544,11 @@ function loansPartial() {
   return true;
 }
 function auxWinHTML() {
-  var k = state.lnWin, t = k === 'chart' ? 'גרף הלוואות' : 'תאריכי פירעון';
+  var k = state.lnWin, t = k === 'chart' ? 'גרף הלוואות' : MONTH_WIN[k] || 'תאריכי פירעון';
   return cardWinHTML({ id: 'ln-w-aux', label: t, close: 'ln-win-close',
     body: '<div class="copen cw-card ln-wwin"><div class="cp-band cw-band"><div class="cp-who"><h3>' + esc(t) + '</h3></div>' +
       '<div class="cp-acts"><button class="cp-btn" data-act="ln-win-close" aria-label="סגירה">' + icon('close') + '</button></div></div>' +
-      '<div class="ln-wbody">' + (k === 'chart' ? chartsBodyHTML() : dueBodyHTML()) + '</div></div>' }).replace('<div class="card-win"', '<div class="card-win" data-key="' + esc(k) + '"');
+      '<div class="ln-wbody">' + auxBodyHTML(k) + '</div></div>' }).replace('<div class="card-win"', '<div class="card-win" data-key="' + esc(k) + '"');
 }
 // אחרי שחלון ההלוואה נפתח — הסיכומים שמתחת לשדות
 function loansAfter() { centerLetters(); if ($('#ln-w-loan')) { ckSync(); intSum(); } }
