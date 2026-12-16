@@ -63,7 +63,7 @@ function finSince(k) {
 }
 // שתי שורות של חמישה עיגולים, כמו בכרטיסים — כותרת ומשנה אחידות בכל עיגול, ולכן בלי כפתור הסבר:
 // «מתחילת התקופה ועד היום» — החוב בכל ההלוואות ולפי הסוג (ומתחתיו כמה עלה או ירד), והיתר העסקה ודמי ההתפשרות שנצברו;
-// «החודש» — החזרים, הלוואות חדשות, נטו, היתר עסקה ודמי התפשרות — אותם שמות, וכל אחד לפי הסוג.
+// «החודש» — החזרים, הלוואות, נטו, היתר עסקה ודמי התפשרות — אותם שמות, וכל אחד לפי הסוג.
 // הצבעים: אדום — חוב והלוואות · ירוק — החזרים וחוב שקטן · זהב — עלויות המימון.
 function loanDashHTML() {
   var cur = curMonth(), f = loanFlow(cur), dc = debtChg(null), lc = debtChg('long'), ic = debtChg('inst');
@@ -79,7 +79,7 @@ function loanDashHTML() {
       { t: 'דמי התפשרות', v: finSince('settle'), tone: 'gold' }]) +
     row('החודש — ' + monthLabel(cur), [
       { t: 'החזרים', v: f.repaid, tone: 'ok', sub: split(f.repLong, f.repInst), k: 'rep' },
-      { t: 'הלוואות חדשות', v: f.added, tone: 'bad', sub: split(f.long, f.inst), k: 'add' },
+      { t: 'הלוואות', v: f.added, tone: 'bad', sub: split(f.long, f.inst), k: 'add' },
       { t: 'נטו', v: f.net, neg: f.net < 0, tone: f.net > 0 ? 'bad' : 'ok', sub: f.net > 0 ? 'החוב גדל' : f.net < 0 ? 'החוב קטן' : 'ללא שינוי' },
       { t: 'היתר עסקה', v: f.interest, tone: 'gold', sub: split(f.intLong, f.intInst) },
       { t: 'דמי התפשרות', v: f.settle, tone: 'gold', sub: split(f.setLong, 0) }]) +
@@ -175,8 +175,8 @@ function dueBodyHTML() {
 }
 
 // התנועות שמאחורי עיגולי «החודש» — «החזרים»: שורה לכל הלוואה שהוחזר בה החודש, בסכום הקרן שבעיגול (התאריך — התנועה האחרונה בחודש,
-// ובצ׳קים — החודש); «הלוואות חדשות»: שורה לכל הלוואה שנלקחה החודש. סכום השורות — המספר שבעיגול.
-var MONTH_WIN = { rep: 'החזרים החודש', add: 'הלוואות החודש' };
+// ובצ׳קים — החודש); «הלוואות»: שורה לכל הלוואה שנלקחה החודש. סכום השורות — המספר שבעיגול.
+var MONTH_WIN = { rep: 'החזרים', add: 'הלוואות' };
 function monthItems(k) {
   var cur = curMonth(), prev = shiftMonth(cur, -1), out = [];
   state.loans.forEach(function (l) {
