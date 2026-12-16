@@ -569,8 +569,6 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .ln-p2b{padding-top:0}
 .ln-split h3{font-size:var(--fs-4);font-weight:800;color:var(--brand-ink);margin:0 0 var(--sp-5);display:flex;align-items:center;gap:var(--sp-3)}
 .ln-p1-row{display:grid;grid-template-columns:1fr;gap:0 var(--sp-4)}
-/* סוג ההחזר — בגובה שדה הסכום שלצדו: המתג ממלא את התא עד תחתית השדה */
-.ln-f-kind{display:flex;flex-direction:column} .ln-f-kind .ln-seg{flex:1;margin-bottom:0}
 .ln-p1-acts{margin-top:var(--sp-5)}
 .ln-seg{margin-bottom:var(--sp-5)} .ln-seg button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);padding-inline:var(--sp-3)}
 .ln-h4{font-size:var(--fs-3);font-weight:800;color:var(--text);margin:var(--sp-6) 0 var(--sp-4)}
