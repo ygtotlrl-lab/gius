@@ -813,6 +813,27 @@ AS $function$ select exists (select 1 from public.g_users u where u.login = lowe
 revoke all on function public.g_is_user() from public, anon, authenticated, service_role;
 grant execute on function public.g_is_user() to public, anon, authenticated, service_role;
 
+-- הגדרות, רשימות ויעדים — כתיבה למורשי ההגדרות בלבד (מנהל, או שגריר מנהל בשטרות), כמו מסך ההגדרות; חותמת השינוי והעידן — לכל משתמש
+CREATE OR REPLACE FUNCTION public.g_can_settings()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.g_users u
+    where u.login = lower(auth.jwt() ->> 'email') and u.active
+      and (u.role = 'admin' or exists (
+        select 1
+        from public.g_settings l, jsonb_each_text(case when jsonb_typeof(l.value::jsonb) = 'object' then l.value::jsonb else '{}'::jsonb end) a,
+             public.g_settings m
+        where l.key = 'ambassador_logins' and not l.deleted and lower(a.value) = u.login
+          and m.key = 'sht_managers' and not m.deleted
+          and jsonb_typeof(m.value::jsonb) = 'array' and m.value::jsonb ? a.key))
+  ) $function$;
+revoke all on function public.g_can_settings() from public, anon, authenticated, service_role;
+grant execute on function public.g_can_settings() to public, anon, authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.g_txns_notify()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -910,7 +931,12 @@ drop policy if exists g_loan_moves_users on public.g_loan_moves;
 create policy g_loan_moves_users on public.g_loan_moves as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
 alter table public.g_lookups enable row level security;
 drop policy if exists g_lookups_users on public.g_lookups;
-create policy g_lookups_users on public.g_lookups as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
+drop policy if exists g_lookups_read on public.g_lookups;
+drop policy if exists g_lookups_ins on public.g_lookups;
+drop policy if exists g_lookups_upd on public.g_lookups;
+create policy g_lookups_read on public.g_lookups as permissive for select to authenticated using ((select g_is_user()));
+create policy g_lookups_ins on public.g_lookups as permissive for insert to authenticated with check ((select g_can_settings()));
+create policy g_lookups_upd on public.g_lookups as permissive for update to authenticated using ((select g_is_user())) with check ((select g_can_settings()));
 alter table public.g_notes enable row level security;
 drop policy if exists g_notes_users on public.g_notes;
 create policy g_notes_users on public.g_notes as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
@@ -922,7 +948,12 @@ drop policy if exists g_pledges_users on public.g_pledges;
 create policy g_pledges_users on public.g_pledges as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
 alter table public.g_settings enable row level security;
 drop policy if exists g_settings_users on public.g_settings;
-create policy g_settings_users on public.g_settings as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
+drop policy if exists g_settings_read on public.g_settings;
+drop policy if exists g_settings_ins on public.g_settings;
+drop policy if exists g_settings_upd on public.g_settings;
+create policy g_settings_read on public.g_settings as permissive for select to authenticated using ((select g_is_user()));
+create policy g_settings_ins on public.g_settings as permissive for insert to authenticated with check ((select g_is_user()) and (key in ('last_changed', 'data_era') or (select g_can_settings())));
+create policy g_settings_upd on public.g_settings as permissive for update to authenticated using ((select g_is_user())) with check ((select g_is_user()) and (key in ('last_changed', 'data_era') or (select g_can_settings())));
 alter table public.g_shtar_people enable row level security;
 drop policy if exists g_shtar_people_users on public.g_shtar_people;
 create policy g_shtar_people_users on public.g_shtar_people as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
@@ -937,7 +968,12 @@ drop policy if exists g_shtar_locks_users on public.g_shtar_locks;
 create policy g_shtar_locks_users on public.g_shtar_locks as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
 alter table public.g_targets enable row level security;
 drop policy if exists g_targets_users on public.g_targets;
-create policy g_targets_users on public.g_targets as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
+drop policy if exists g_targets_read on public.g_targets;
+drop policy if exists g_targets_ins on public.g_targets;
+drop policy if exists g_targets_upd on public.g_targets;
+create policy g_targets_read on public.g_targets as permissive for select to authenticated using ((select g_is_user()));
+create policy g_targets_ins on public.g_targets as permissive for insert to authenticated with check ((select g_can_settings()));
+create policy g_targets_upd on public.g_targets as permissive for update to authenticated using ((select g_is_user())) with check ((select g_can_settings()));
 alter table public.g_tasks enable row level security;
 drop policy if exists g_tasks_users on public.g_tasks;
 create policy g_tasks_users on public.g_tasks as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
