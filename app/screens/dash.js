@@ -89,7 +89,7 @@ function tasksHTML() {
 }
 
 // ── הכנסות והלוואות ──
-// הכנסה — מה שנספר בחודש (monthAmount של התשלומים היזומים); הלוואות — משני הסוגים (loanFlow · loanDebt ב-domain.js):
+// הכנסה — מה שנספר בחודש (monthAmount של monthTxnsInit); הלוואות — משני הסוגים (loanFlow · loanDebt ב-domain.js):
 // חדשות לפי חודש הלקיחה, והחזרים — בהסדר או תאריך לפי תאריך התנועה, ובהחזר צ׳קים לפי הצ׳קים שהוגדרו; נטו = חדשות פחות החזרים.
 function flowOf(m) {
   var f = loanFlow(m);

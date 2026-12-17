@@ -640,7 +640,17 @@ function monthTxns(m) { return state.txns.filter(function (t) { return t.txn_mon
 // כל תשלום נספר בדשבורד וביעד, מלבד מה שסומן «תשלום לא יזום» (`not_initiated`); הכרטיס מציג הכל.
 function isInitiated(t) { return !t.not_initiated; }
 
-function monthTxnsInit(m) { return monthTxns(m).filter(isInitiated); }
+// חודש הרישום — מתי נרשם התשלום באפליקציה (`created_at`), בשעון המכשיר; בלעדיו — ריק.
+function txnRegMonth(t) {
+  var d = t.created_at ? new Date(t.created_at) : null;
+  return d && !isNaN(d) ? d.getFullYear() + '-' + pad2(d.getMonth() + 1) : '';
+}
+// תשלום נספר בחודש שלו רק כשהחודש אינו מאוחר מחודש הרישום: מה שנרשם עד סוף החודש ורטרואקטיבי — נספר,
+// ותשלום עתידי (צ׳ק דחוי, פעימות שמתחילות אחרי חודש הרישום) — אינו נספר בשום חודש; הכרטיס וההתחייבות סופרים הכל.
+function txnCountsInMonth(t) { var r = txnRegMonth(t); return !r || String(t.txn_month || '') <= r; }
+
+// התשלומים שנספרים בחודש — הדשבורד, היעד ו«בפועל» בתכנית.
+function monthTxnsInit(m) { return monthTxns(m).filter(function (t) { return isInitiated(t) && txnCountsInMonth(t); }); }
 
 // הו״ק — התשלום כולו נזקף להתחייבות, ולחודש שלו נזקפת הפעימה הראשונה בלבד: מה שנכנס בו בפועל.
 // פעימות שאינן שוות — הראשונה נשמרת (`first_installment`) וגוברת על החלוקה השווה.
@@ -701,9 +711,9 @@ function assigneeNames() { return assigneeList().map(function (x) { return x.nam
 
 function targetFor(m) { var t = targetOwn(m); return t ? num(t.amount) : targetDefault(); }
 
-// «בפועל» בשורת תכנית — התשלומים של הכרטיס בחודש התכנית; נגזר ואינו מוקלד.
+// «בפועל» בשורת תכנית — התשלומים של הכרטיס שנספרים בחודש התכנית (`monthTxnsInit`); נגזר ואינו מוקלד.
 function planActual(it) {
-  return sum(txnsOfDonor(it.donor_client_id).filter(function (t) { return t.txn_month === it.plan_month; }),
+  return sum(monthTxnsInit(it.plan_month).filter(function (t) { return idEq(t.donor_client_id, it.donor_client_id); }),
              monthAmount);
 }
 
