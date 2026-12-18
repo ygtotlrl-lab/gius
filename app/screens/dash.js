@@ -178,8 +178,7 @@ var FIN_NOTE = '<span class="fl-lg-fin"><i class="fl-sw int"></i>עלויות מ
 function lg(items) {
   return '<div class="fl-legend"><div class="fl-lg">' + items.map(function (x) { return '<span><i class="' + x[0] + '"></i>' + esc(x[1]) + '</span>'; }).join('') + FIN_NOTE + '</div></div>';
 }
-// תמונת המצב שבראש המדד הכללי — שלוש קוביות: החוב היום · השינוי מתחילת התקופה (חץ ובצבע) · עלויות המימון;
-// ומתחתן «ממה מורכב החוב»: פס אחד בשני צבעים — הסדר או תאריך והחזר צ׳קים, ולכל אחד הסכום והשינוי שלו.
+// עיגולי הסך שבמדד הכללי — החוב היום · השינוי מתחילת התקופה (עלייה באדום, ירידה בירוק) · עלויות המימון
 function ixSumHTML(all) {
   var s0 = shiftMonth(APP_FIRST_MONTH, -1), last = all.length ? all[all.length - 1] : { debt: 0 };
   var ch = last.debt - loanDebt(s0), since = ixSince();
@@ -199,19 +198,6 @@ function ixAvgHTML(all) {
     ixDot(ch > 0 ? 'ממוצע עליית החוב' : 'ממוצע ירידת החוב', ch, ch > 0 ? 'bad' : ch < 0 ? 'ok' : ''),
     ixDot('ממוצע החזר', avg('repaid'), 'ok'),
     ixDot('ממוצע עלויות מימון', avg('finance'), 'gold')];
-}
-// «ממה מורכב החוב היום» — פס אחד בשני צבעים: הסדר או תאריך והחזר צ׳קים, ולכל אחד הסכום והשינוי שלו
-function ixMixHTML(all) {
-  var s0 = shiftMonth(APP_FIRST_MONTH, -1), last = all.length ? all[all.length - 1] : { debtLong: 0, debtInst: 0 };
-  var kinds = [['long', 'debtLong', 'הסדר או תאריך', 'ka'], ['inst', 'debtInst', 'החזר צ׳קים', 'kb']];
-  var tot = Math.max(1, last.debtLong + last.debtInst);
-  var seg = kinds.map(function (k) { var v = last[k[1]]; return v > 0 ? '<i class="' + k[3] + '" style="flex:' + v + '"></i>' : ''; }).join('');
-  var parts = kinds.map(function (k) {
-    var v = last[k[1]], c = v - loanDebt(s0, k[0]);
-    return '<div class="ixs-k"><i class="' + k[3] + '"></i><span><b>' + esc(k[2]) + '</b><small>' + esc(ils(v)) + ' · ' + Math.round(v / tot * 100) + '%</small></span>' +
-      '<em class="' + (c > 0 ? 'up' : c < 0 ? 'down' : '') + '">' + (c ? (c > 0 ? '▲ ' : '▼ ') + esc(kShort(Math.abs(c))) : 'ללא שינוי') + '</em></div>';
-  }).join('');
-  return '<div class="ixs"><div class="ixs-mix"><div class="ixs-mix-h">ממה מורכב החוב היום</div><div class="ixs-bar">' + seg + '</div>' + parts + '</div></div>';
 }
 // שלושה מדדים: הכללי — הכנסות · הלוואות · היתר עסקה · החזרים, וקו החוב כולו; ובתוכו, בסופו, שני כפתורים זה מעל זה —
 // הסדר או תאריך והחזר צ׳קים: סגורים, ולחיצה פותחת את המדד של הסוג מתחת לכפתור (`state.ixOpen`).
@@ -236,7 +222,7 @@ function indicesHTML(all) {
               legend: lg([['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) }) + '</div>';
   }).join('');
   // הכותרת — כמו במדד החודש: חץ בצבע וכמה החוב עלה או ירד, מתחילת החודש הראשון (נקודת ההתחלה של הקו)
-  return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב', since: 'מתחילת ' + ixSince(), after: '<div class="ix-dots2">' + ixDots('', ixSumHTML(all)) + ixDots('', ixAvgHTML(all)) + '</div>' + ixMixHTML(all) + subs,
+  return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב', since: 'מתחילת ' + ixSince(), after: '<div class="ix-dots2">' + ixDots('', ixSumHTML(all)) + ixDots('', ixAvgHTML(all)) + '</div>' + subs,
       bars: function (f) { return [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.interest, f.finance),
                                    { v: f.long + f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repaid, cls: 'rep', lbl: 'החזרים' }]; },
       legend: lg([['inc', 'הכנסות'], ['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) });
