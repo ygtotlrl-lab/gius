@@ -849,9 +849,12 @@ begin
       body := jsonb_build_object('action', 'hook', 'app', 'gius', 'kind', 'txn',
         'hook', (select value #>> '{}' from public.sh_keys where key = 'hook'),
         'title', 'תשלום נרשם',
-        'body', '₪' || to_char(coalesce(new.amount, 0), 'FM999,999,990') ||
-          coalesce(' · ' || nullif((select d.name from public.g_donors d join public.g_pledges p on p.donor_client_id = d.client_id where p.client_id = new.pledge_client_id), ''), '') ||
-          coalesce(' · ' || nullif((select p.section from public.g_pledges p where p.client_id = new.pledge_client_id), ''), '')),
+        -- הכרטיס, הסכום (₪ אחרי הסכום) והסעיף
+        'body', concat_ws(' · ', nullif((select d.name from public.g_donors d join public.g_pledges p on p.donor_client_id = d.client_id where p.client_id = new.pledge_client_id), ''),
+          to_char(coalesce(new.amount, 0), 'FM999,999,990') || ' ₪',
+          nullif((select p.section from public.g_pledges p where p.client_id = new.pledge_client_id), '')),
+        -- לחיצה — הכרטיס פתוח
+        'url', '?go=card:' || (select p.donor_client_id from public.g_pledges p where p.client_id = new.pledge_client_id)),
       timeout_milliseconds := 20000);
   end if;
   return new;
@@ -1079,7 +1082,9 @@ begin
       body := jsonb_build_object('action', 'hook', 'app', 'gius', 'kind', 'txn',
         'hook', (select value #>> '{}' from sh_keys where key = 'hook'),
         'title', 'הלוואה הוחזרה במלואה',
-        'body', coalesce(nullif(r.lender, ''), 'הלוואה') || ' · ₪' || to_char(r.amount, 'FM999,999,990')),
+        'body', coalesce(nullif(r.lender, ''), 'הלוואה') || ' · ' || to_char(r.amount, 'FM999,999,990') || ' ₪',
+        -- לחיצה — ההלוואה פתוחה
+        'url', '?go=loan:' || r.client_id),
       timeout_milliseconds := 20000);
   end loop;
 end $$;
