@@ -86,54 +86,48 @@ function loanDashHTML() {
     '</div>';
 }
 
-// ── הגרפים — חלון אחד: צפי ההחזרים לרבעון הקרוב, והחוב בסוף כל חודש; החודשים הבאים מקווקוים — מתוכננים ──
+// ── הגרפים — חלון אחד: צפי ההחזרים לרבעון הקרוב, ומתחתיו החוב בסוף כל חודש; החודשים הבאים מקווקוים — מתוכננים.
+// בשניהם — עמודה אחת לחודש, בשני צבעים: הסדר או תאריך (כחול, בתחתית) וצ׳קים (סגול, מעליו); מעליה הסכום הכולל,
+// מתחתיה שני הסכומים בצבעיהם, והמקרא — מתחת לגרף ──
 function hFr(v, max) { return Math.round(Math.min(1, Math.max(0, v || 0) / max) * 1000) / 1000; }
 function monthLab(m) { var p = m.split('-'); return MONTH_SHORT[+p[1] - 1] + ' ' + p[0].slice(2); }
-function colWrap(m, plot, lab) {
-  var cur = curMonth();
-  return '<div class="fl-col' + (m > cur ? ' ln-future' : '') + (m === cur ? ' ln-now' : '') + (lab ? ' ln-start' : '') + '"><div class="fl-plot">' + plot + '</div>' +
-    '<div class="fl-lab">' + esc(lab || (m === cur ? 'היום' : monthLab(m))) + '</div></div>';
-}
 // נקודת ההתחלה — «תחילת <החודש הראשון>»: החוב בסוף החודש שלפניו, כך שהגרף מתחיל מאותה נקודה שממנה נמדד «מתחילת התקופה»
 function startLab() { return 'תחילת ' + monthLab(APP_FIRST_MONTH); }
 // עמודה בלי סכום אינה מצוירת — בחודש מתוכנן המסגרת המקווקות הייתה נשארת כקו
-function bar(v, h, cls, lbl) { return v > 0 ? '<span class="fl-bar ' + cls + '" style="--v:' + h + '" title="' + esc(lbl + ' ' + ils(v)) + '"></span>' : ''; }
-function vals(list, top) {
-  var b = list.filter(function (x) { return x.v > 0; }).sort(function (a, c) { return a.h - c.h; })
-    .map(function (x) { return '<b class="' + x.cls + '">' + esc(kShort(x.v)) + '</b>'; }).join('');
-  return b ? '<span class="fl-vals" style="--v:' + top + '">' + b + '</span>' : '';
-}
-// צפי ההחזרים — עמודה חיוורת בגובה כל ההחזרים של החודש (קרן והיתר עסקה, משני הסוגים), והחלק הצבוע בתחתיתה — הסדר או תאריך.
-function fcColHTML(f, max) {
-  var all = f.grossLong + f.grossInst, h = hFr(all, max);
-  var plot = all > 0 ? '<span class="fl-bar ln-fcbar" style="--v:' + h + '" title="' + esc('כל ההחזרים ' + ils(all) + ' · הסדר או תאריך ' + ils(f.grossLong)) + '">' +
-    '<span class="fl-solid" style="--s:' + hFr(f.grossLong, all || 1) + '"></span></span>' : '';
-  return colWrap(f.m, plot + (all > 0 ? '<span class="fl-vals" style="--v:' + h + '"><b class="ln-a">' + esc(kShort(f.grossLong)) +
-    '<small>מתוך ' + esc(kShort(all)) + '</small></b></span>' : ''));
-}
-function debtColHTML(o, max) {
-  var hl = hFr(o.long, max), hi = hFr(o.inst, max);
-  return colWrap(o.m, bar(o.long, hl, 'ln-a', 'הסדר או תאריך') + bar(o.inst, hi, 'ln-b', 'החזר צ׳קים') +
-    vals([{ v: o.long, h: hl, cls: 'ln-a' }, { v: o.inst, h: hi, cls: 'ln-b' }], Math.max(hl, hi)), o.lab);
+function stackColHTML(o, max, what) {
+  var cur = curMonth(), all = o.long + o.inst, h = hFr(all, max);
+  var seg = function (v, cls) { return v > 0 ? '<span class="ln-stp ' + cls + '" style="flex-grow:' + hFr(v, all) + '"></span>' : ''; };
+  var plot = all > 0 ? '<span class="ln-stk" style="--v:' + h + '" title="' + esc(what + ' ' + ils(all) + ' · הסדר או תאריך ' + ils(o.long) + ' · צ׳קים ' + ils(o.inst)) + '">' +
+      seg(o.long, 'ln-a') + seg(o.inst, 'ln-b') + '</span>' +
+      '<span class="fl-vals" style="--v:' + h + '"><b class="ln-tot">' + esc(kShort(all)) + '</b></span>' : '';
+  var parts = all > 0 ? '<b class="ln-a">' + esc(kShort(o.long)) + '</b><b class="ln-b">' + esc(kShort(o.inst)) + '</b>' : '';
+  return '<div class="fl-col' + (o.m > cur ? ' ln-future' : '') + (o.m === cur ? ' ln-now' : '') + (o.lab ? ' ln-start' : '') + '">' +
+    '<div class="fl-plot">' + plot + '</div><div class="ln-parts">' + parts + '</div>' +
+    '<div class="fl-lab">' + esc(o.lab || (o.m === cur ? 'היום' : monthLab(o.m))) + '</div></div>';
 }
 var FC_MONTHS = 3;
-function track(list, fn, max) {
-  return '<div class="fl-scroll" tabindex="0"><div class="fl-track">' + list.slice().reverse().map(function (x) { return fn(x, max * 1.35); }).join('') + '</div></div>';
+function track(list, what, max) {
+  return '<div class="fl-scroll" tabindex="0"><div class="fl-track">' + list.slice().reverse().map(function (x) { return stackColHTML(x, max * 1.2, what); }).join('') + '</div></div>';
+}
+function legendHTML(plan) {
+  return '<div class="fl-legend ln-lg-bot"><div class="fl-lg"><span><i class="ln-k dbar"></i>הסדר או תאריך</span><span><i class="ln-k ibar"></i>צ׳קים</span>' +
+    (plan ? '<span><i class="ln-k plan"></i>מקווקו — מתוכנן לפי תאריכי הפירעון והתשלומים</span>' : '') + '</div></div>';
 }
 function chartsBodyHTML() {
-  var cur = curMonth(), fcMonths = [];
-  for (var i = 0; i < FC_MONTHS; i++) fcMonths.push(shiftMonth(cur, i));
-  var fcFlows = fcMonths.map(loanFlow), fcTot = sum(fcFlows, function (f) { return f.grossLong + f.grossInst; }), fmax = 1;
-  fcFlows.forEach(function (f) { fmax = Math.max(fmax, f.grossLong + f.grossInst); });
+  var cur = curMonth(), fc = [];
+  for (var i = 0; i < FC_MONTHS; i++) {
+    var m = shiftMonth(cur, i), f = loanFlow(m);
+    fc.push({ m: m, long: f.grossLong, inst: f.grossInst });
+  }
+  var fcTot = sum(fc, function (o) { return o.long + o.inst; }), fmax = 1;
+  fc.forEach(function (o) { fmax = Math.max(fmax, o.long + o.inst); });
   var s0 = startMonth(), debt = [{ m: s0, lab: startLab(), long: loanDebt(s0, 'long'), inst: loanDebt(s0, 'inst') }]
     .concat(loanMonths().map(function (m) { return { m: m, long: loanDebt(m, 'long'), inst: loanDebt(m, 'inst') }; })), dmax = 1;
-  debt.forEach(function (o) { dmax = Math.max(dmax, o.long, o.inst); });
-  return '<div class="ln-wsec"><h3>החוב בסוף כל חודש<span class="sp">היום ' + esc(ils(loanDebt(cur))) + '</span></h3>' +
-      '<div class="fl-legend"><div class="fl-lg"><span><i class="ln-k dbar"></i>הסדר או תאריך</span><span><i class="ln-k ibar"></i>החזר צ׳קים</span>' +
-      '<span><i class="ln-k plan"></i>מקווקו — מתוכנן לפי תאריכי הפירעון והתשלומים</span></div></div>' + track(debt, debtColHTML, dmax) + '</div>' +
-    '<div class="ln-wsec"><h3>צפי ההחזרים לרבעון הקרוב<span class="sp">סה״כ ' + esc(ils(fcTot)) + '</span></h3>' +
-      '<div class="fl-legend"><div class="fl-lg"><span><i class="ln-k fcall"></i>כל ההחזרים</span><span><i class="ln-k dbar"></i>מתוכם הסדר או תאריך</span></div></div>' +
-      '<div class="ln-fc-chart">' + track(fcFlows, fcColHTML, fmax) + '</div></div>';
+  debt.forEach(function (o) { dmax = Math.max(dmax, o.long + o.inst); });
+  return '<div class="ln-wsec"><h3>צפי ההחזרים לרבעון הקרוב<span class="sp">סה״כ ' + esc(ils(fcTot)) + '</span></h3>' +
+      '<div class="ln-fc-chart">' + track(fc, 'החזרים', fmax) + '</div>' + legendHTML(false) + '</div>' +
+    '<div class="ln-wsec"><h3>החוב בסוף כל חודש<span class="sp">היום ' + esc(ils(loanDebt(cur))) + '</span></h3>' +
+      track(debt, 'החוב', dmax) + legendHTML(true) + '</div>';
 }
 
 // ── תאריכי פירעון — הסדר או תאריך: הלוואה שנקבע לה מועד — שורה אחת, ובתשלומים — שורה לכל תשלום שיש לו תאריך
