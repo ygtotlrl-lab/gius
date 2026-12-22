@@ -279,6 +279,21 @@ end $function$;
 revoke all on function public.sh_history_log() from public, anon, authenticated, service_role;
 grant execute on function public.sh_history_log() to service_role;
 
+-- עדכון שחותמתו מוקדמת מזו שבמסד מדולג — כלל המיזוג, גם במסד; הטריגר בכל טבלה מסונכרנת, ושמו פותח ב-a כדי שירוץ ראשון.
+CREATE OR REPLACE FUNCTION public.sh_lww_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.updated_at is not null and old.updated_at is not null and new.updated_at < old.updated_at then
+    return null;
+  end if;
+  return new;
+end $function$;
+revoke all on function public.sh_lww_guard() from public, anon, authenticated, service_role;
+grant execute on function public.sh_lww_guard() to service_role;
+
 CREATE OR REPLACE FUNCTION public.sh_is_user()
  RETURNS boolean
  LANGUAGE plpgsql
@@ -990,42 +1005,76 @@ create policy g_users_select on public.g_users as permissive for select to authe
 
 drop trigger if exists g_events_history on public.g_events;
 create trigger g_events_history AFTER INSERT OR DELETE OR UPDATE ON public.g_events FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_events;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_events FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_budget_items_history on public.g_budget_items;
 create trigger g_budget_items_history AFTER INSERT OR DELETE OR UPDATE ON public.g_budget_items FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_budget_items;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_budget_items FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_donors_history on public.g_donors;
 create trigger g_donors_history AFTER INSERT OR DELETE OR UPDATE ON public.g_donors FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_donors;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_donors FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_loans_history on public.g_loans;
 create trigger g_loans_history AFTER INSERT OR DELETE OR UPDATE ON public.g_loans FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_loans;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_loans FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_loan_moves_history on public.g_loan_moves;
 create trigger g_loan_moves_history AFTER INSERT OR DELETE OR UPDATE ON public.g_loan_moves FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_loan_moves;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_loan_moves FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_lookups_history on public.g_lookups;
 create trigger g_lookups_history AFTER INSERT OR DELETE OR UPDATE ON public.g_lookups FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_lookups;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_lookups FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_notes_history on public.g_notes;
 create trigger g_notes_history AFTER INSERT OR DELETE OR UPDATE ON public.g_notes FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_notes;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_notes FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_plan_items_history on public.g_plan_items;
 create trigger g_plan_items_history AFTER INSERT OR DELETE OR UPDATE ON public.g_plan_items FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_plan_items;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_plan_items FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_pledges_history on public.g_pledges;
 create trigger g_pledges_history AFTER INSERT OR DELETE OR UPDATE ON public.g_pledges FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_pledges;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_pledges FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_settings_history on public.g_settings;
 create trigger g_settings_history AFTER INSERT OR DELETE OR UPDATE ON public.g_settings FOR EACH ROW EXECUTE FUNCTION sh_history_log('key');
+drop trigger if exists a_lww_guard on public.g_settings;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_settings FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_shtar_people_history on public.g_shtar_people;
 create trigger g_shtar_people_history AFTER INSERT OR DELETE OR UPDATE ON public.g_shtar_people FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_shtar_people;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_shtar_people FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_shtar_calls_history on public.g_shtar_calls;
 create trigger g_shtar_calls_history AFTER INSERT OR DELETE OR UPDATE ON public.g_shtar_calls FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_shtar_calls;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_shtar_calls FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_shtar_links_history on public.g_shtar_links;
 create trigger g_shtar_links_history AFTER INSERT OR DELETE OR UPDATE ON public.g_shtar_links FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_shtar_links;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_shtar_links FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_shtar_locks_history on public.g_shtar_locks;
 create trigger g_shtar_locks_history AFTER INSERT OR DELETE OR UPDATE ON public.g_shtar_locks FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
 drop trigger if exists g_targets_history on public.g_targets;
 create trigger g_targets_history AFTER INSERT OR DELETE OR UPDATE ON public.g_targets FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_targets;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_targets FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_tasks_history on public.g_tasks;
 create trigger g_tasks_history AFTER INSERT OR DELETE OR UPDATE ON public.g_tasks FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_tasks;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_tasks FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_txns_history on public.g_txns;
 create trigger g_txns_history AFTER INSERT OR DELETE OR UPDATE ON public.g_txns FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_txns;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_txns FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists g_txns_notify on public.g_txns;
 create trigger g_txns_notify AFTER INSERT ON public.g_txns FOR EACH ROW EXECUTE FUNCTION g_txns_notify();
 drop trigger if exists g_users_history on public.g_users;
 create trigger g_users_history AFTER INSERT OR DELETE OR UPDATE ON public.g_users FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_users;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_users FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 
 -- cron.schedule בשם קיים מעדכן את המשימה ואינו מוסיף שנייה
 select cron.schedule('g-dates', '0,30 * * * *', 'select net.http_post(url:=''https://zrftjkghhjhqzopvdzou.supabase.co/functions/v1/sh-gate'', headers:=''{"Content-Type":"application/json"}''::jsonb, body:=jsonb_build_object(''action'',''hook'',''app'',''gius'',''kind'',''dates'',''hook'',(select value #>> ''{}'' from public.sh_keys where key=''hook'')), timeout_milliseconds:=20000)');
