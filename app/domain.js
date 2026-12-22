@@ -214,16 +214,17 @@ function loanTotal(l) {
 function loanInterest(l) { return loanTotal(l) - (+l.amount || 0); }
 // שולם עד סוף חודש mk — כל מה שהוחזר, קרן והיתר עסקה: התנועות שנרשמו עד אז (ותנועה בלי תאריך — תמיד);
 // בתשלומים — הגבוה מבין זה לבין התשלומים שחודשם הגיע, כך שתשלום שנרשם גם כתנועה אינו נספר פעמיים;
-// ולטווח ארוך, בחודש עתידי — כל הסכום להחזר במועד ההחזר (תכנון), ושמועדה עבר — באיחור, ואינה מוחזרת בתכנון.
-function loanPaidGross(l, mk) {
-  var cur = loanCurMonth();
+// ולטווח ארוך, בחודש עתידי — כל הסכום להחזר במועד ההחזר (תכנון), ושמועדה עבר — באיחור, ואינה מוחזרת בתכנון;
+// fc — הצפי: גם החודש הנוכחי מתוכנן, כך שמה שעוד נשאר להחזיר החודש נספר בו ולא בחודש הבא.
+function loanPaidGross(l, mk, fc) {
+  var cur = loanCurMonth(), after = function (m) { return fc ? m >= cur : m > cur; };
   var moves = sum(loanMovesOf(l.client_id).filter(function (mv) { var m = loanMoveMonth(mv); return !m || m <= mk; }), function (mv) { return mv.amount; });
   if (loanIsChecks(l)) return Math.max(moves, sum(loanCheckList(l).filter(function (c) { return c.m && c.m <= mk; }), function (c) { return c.a; }));
   // בתשלומים — בחודש עתידי, מה שנשאר מכל תשלום שחודשו מהיום ועד אז (תכנון); תשלום שעבר מועדו — באיחור, ואינו בתכנון
   var plan = loanPlan(l);
-  if (plan.length) return mk > cur ? moves + sum(plan.filter(function (p) { return p.m && p.m >= cur && p.m <= mk; }), function (p) { return p.left; }) : moves;
+  if (plan.length) return after(mk) ? moves + sum(plan.filter(function (p) { return p.m && p.m >= cur && p.m <= mk; }), function (p) { return p.left; }) : moves;
   var due = loanDueMonth(l);
-  if (mk > cur && due && due >= cur && due <= mk) return Math.max(moves, loanTotal(l));
+  if (after(mk) && due && due >= cur && due <= mk) return Math.max(moves, loanTotal(l));
   return moves;
 }
 // כל תשלום מתחלק ביחס שבין הקרן לסכום להחזר: החלק של הקרן מקטין את החוב, והשאר — היתר עסקה.
@@ -251,14 +252,14 @@ function loanLeft(l, mk) { return Math.max(0, loanTotal(l) - loanPaidGross(l, mk
 // חודש אחד, לכל סוג — `long` (לטווח ארוך) · `inst` (בתשלומים): חדשות (הקרן, לפי חודש הלקיחה) ·
 // החזרים (חלק הקרן — לטווח ארוך לפי תאריך התנועה, ובתשלומים לפי התשלומים) · היתר עסקה (חלקו בתשלומי החודש — הוצאה, ואינו חוב) ·
 // ונטו = חדשות פחות ההחזרים: היתר העסקה אינו מגדיל או מקטין את החוב.
-function loanFlow(mk) {
+function loanFlow(mk, fc) {
   var f = { m: mk, long: 0, inst: 0, repLong: 0, repInst: 0, intLong: 0, intInst: 0, grossLong: 0, grossInst: 0, setLong: 0 }, prev = shiftMonth(mk, -1);
   state.loans.forEach(function (l) {
     var k = loanIsChecks(l) ? 'Inst' : 'Long';
     if (loanTakenMonth(l) === mk) f[k.toLowerCase()] += +l.amount || 0;
     f['rep' + k] += loanPaidBy(l, mk) - loanPaidBy(l, prev);
     f['int' + k] += loanInterestBy(l, mk) - loanInterestBy(l, prev);
-    f['gross' + k] += loanPaidGross(l, mk) - loanPaidGross(l, prev);
+    f['gross' + k] += loanPaidGross(l, mk, fc) - loanPaidGross(l, prev, fc);
     if (k === 'Long') f.setLong += loanSettleBy(l, mk) - loanSettleBy(l, prev);
   });
   // עלויות המימון — היתר עסקה (כהה בגרפים) ודמי התפשרות (חיוור)

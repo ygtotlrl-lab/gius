@@ -116,7 +116,7 @@ function legendHTML(plan) {
 function chartsBodyHTML() {
   var cur = curMonth(), fc = [];
   for (var i = 0; i < FC_MONTHS; i++) {
-    var m = shiftMonth(cur, i), f = loanFlow(m);
+    var m = shiftMonth(cur, i), f = loanFlow(m, true);
     fc.push({ m: m, long: f.grossLong, inst: f.grossInst });
   }
   var fcTot = sum(fc, function (o) { return o.long + o.inst; }), fmax = 1;
@@ -131,7 +131,7 @@ function chartsBodyHTML() {
 }
 
 // ── תאריכי פירעון — הסדר או תאריך: הלוואה שנקבע לה מועד — שורה אחת, ובתשלומים — שורה לכל תשלום שיש לו תאריך
-// («תשלום X מתוך Y»); תשלום שהתנועות כיסו — יורד. באיחור — בראש ובאדום, ומה שמועדו בשנה הקרובה — לפי החודש ──
+// («תשלום X מתוך Y»); תשלום שהתנועות כיסו — יורד. באיחור — בראש ובאדום, ומה שמועדו בשנה הקרובה — כותרת לכל חודש וסכומו ──
 function viaOf(l) { var v = loanVia(l); return LOAN_VIA.find(function (x) { return x[0] === v; }) || LOAN_VIA[3]; }
 function dueItems() {
   var cur = curMonth(), today = dayToday(), items = [];
@@ -160,9 +160,12 @@ function dueBodyHTML() {
   var h = '<div class="ln-wsec"><h3>בשנה הקרובה<span class="cnt">' + items.length + '</span><span class="sp">' + esc(ils(total)) + '</span></h3>' +
     '<p class="ln-lead">הלוואות בהסדר או תאריך שנקבע להן מועד, ובתשלומים — כל תשלום שיש לו תאריך. הלוואה בלי מועד אינה ברשימה — כדאי לקבוע לה מועד.</p>';
   if (!items.length) return h + emptyBox('loans', 'אין עדיין תאריכי פירעון בשנה הקרובה') + '</div>';
-  var anyLate = items.some(function (it) { return it.late; });
+  // כותרת לכל חודש וסכומו, ובאיחור — כותרת אחת וסכומה, בראש
+  var tot = {};
+  items.forEach(function (it) { var g = it.late ? '' : it.m; tot[g] = (tot[g] || 0) + it.a; });
+  var grp = function (it) { return (it.late ? 'באיחור — עבר המועד ולא נרשם החזר' : monthLabel(it.m)) + ' · ' + ils(tot[it.late ? '' : it.m]); };
   return h + '<div class="rc-list">' + receiptHTML(items.map(function (it) {
-    return { group: anyLate ? (it.late ? 'באיחור — עבר המועד ולא נרשם החזר' : 'במועד') : '', date: it.d, n: it.a, method: it.v[1], ico: icon(it.v[2]),
+    return { group: grp(it), date: it.d, n: it.a, method: it.v[1], ico: icon(it.v[2]),
              dashed: it.late, cls: it.late ? 'ln-late' : '',
              who: esc(lenderOf(it.l)), sub: esc(it.sub), act: 'loan-open', id: it.l.client_id };
   })) + '</div></div>';

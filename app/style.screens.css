@@ -294,7 +294,7 @@
 .fl-total{font-size:var(--fs-2);font-weight:600;color:var(--text-2);margin:calc(-1 * var(--sp-3)) 0 var(--sp-5)}
 .fl-total b{color:var(--brand-ink);font-variant-numeric:tabular-nums} .fl-total b.loan{color:var(--bad)} .fl-total b.rep{color:var(--ok)}
 .fl-sum dd{margin:0;font-size:var(--fs-5);font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
-.fl-scroll{container-type:inline-size;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-top:var(--sp-5)}
+.fl-scroll{container-type:inline-size;isolation:isolate;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-top:var(--sp-5)}
 .fl-track{position:relative;display:flex;width:max-content;min-width:100%}
 /* שנים עשר חודשים ברוחב הנראה; מעבר להם — גלילה שמאלה */
 .fl-track .fl-col{flex:0 0 calc(100cqi / 12);min-width:52px}
