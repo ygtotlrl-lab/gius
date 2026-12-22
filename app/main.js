@@ -22,7 +22,7 @@ import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, listDef
 import { icon } from './icons.js';
 import { viewDash } from './screens/dash.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
-import { cardDial, cardNoteSave, datesToggle, datesAdd, datesDel, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
+import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
          soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, planShare, savePlan, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
@@ -363,6 +363,9 @@ var DOM_ACTIONS = {
   'card-call': function (el) { cardDial(el.dataset.id, 'tel'); },
   'card-wa': function (el) { cardDial(el.dataset.id, 'wa'); },
   'dx-del': function (el) { datesDel(el.dataset.i); },
+  'dx-edit': function (el) { datesEdit(el.dataset.i); },
+  'dx-off': function (el) { datesOff(el.dataset.i, el.dataset.id); },
+  'dx-also-rm': function (el) { datesAlsoRm(el.dataset.id); },
   'donor-del': function (el) {
     return delAsk(MSG_DEL_DONOR, 'g_donors', el.dataset.id, function () { state.cards.open = null; });
   },

@@ -503,7 +503,6 @@ create table if not exists public.g_donors (
   ambassador text,
   starred boolean not null default false,
   is_general boolean not null default false,
-  dates jsonb not null default '[]'::jsonb,
   constraint g_donors_pkey PRIMARY KEY (client_id),
   constraint g_donors_name_req CHECK ((deleted OR (name <> ''::text)))
 );
@@ -1153,3 +1152,30 @@ create trigger g_loans_done after insert or update on public.g_loans
 
 -- צ׳ק שחודשו הגיע — ההלוואה נסגרת בלי תנועה; בדיקה יומית ב-11:00 בשעון ישראל (בחורף 09:00 UTC ובקיץ 08:00 — רצה בשתיהן, ופועלת רק ב-11)
 select cron.schedule('g-loans-done', '0 8,9 * * *', $$select public.g_loans_done_check() where extract(hour from now() at time zone 'Asia/Jerusalem') = 11$$);
+
+-- תאריכים נוספים של הכרטיסים — ימי הולדת במשפחה, יארצייטים, ימי נישואין ותאריכים אחרים. תאריך של כמה כרטיסים (זוג, אחים) — שורה אחת, ובה המזהים של כולם.
+create table if not exists public.g_dates (
+  client_id text not null,
+  kind text not null,
+  label text,
+  ddate date not null,
+  donor_ids text[] not null,
+  deleted boolean not null default false,
+  deleted_at timestamp with time zone,
+  deleted_by text,
+  created_at timestamp with time zone not null default now(),
+  updated_at bigint not null,
+  constraint g_dates_pkey PRIMARY KEY (client_id),
+  constraint g_dates_kind CHECK (kind in ('family','yahrzeit','wed','other')),
+  constraint g_dates_donors CHECK (cardinality(donor_ids) > 0)
+);
+revoke all on table public.g_dates from anon, authenticated;
+grant select, insert, update on table public.g_dates to authenticated;
+grant all on table public.g_dates to service_role;
+alter table public.g_dates enable row level security;
+drop policy if exists g_dates_users on public.g_dates;
+create policy g_dates_users on public.g_dates as permissive for all to authenticated using ((select g_is_user())) with check ((select g_is_user()));
+drop trigger if exists g_dates_history on public.g_dates;
+create trigger g_dates_history AFTER INSERT OR DELETE OR UPDATE ON public.g_dates FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.g_dates;
+create trigger a_lww_guard BEFORE UPDATE ON public.g_dates FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();

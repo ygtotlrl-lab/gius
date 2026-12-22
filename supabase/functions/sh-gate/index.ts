@@ -261,9 +261,9 @@ async function sendGrouped(app: string, g: Record<string, string[]>, admins: str
   return n;
 }
 
-// ── תאריכים — ימי הולדת ותאריכים נוספים בכרטיסים (<p>donors: birth_date · dates), לפי התאריך העברי ──
+// ── תאריכים — ימי הולדת ותאריכים נוספים (<p>donors: birth_date · <p>dates), לפי התאריך העברי ──
 // הטריגר המתוזמן קורא כל חצי שעה; בשעון ירושלים — ב-15:30 «מחר», וב-11:00 «היום». כל סוג בהתראה משלו.
-const DATE_KINDS: Record<string, string> = { family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', other: 'תאריך' };
+const DATE_KINDS: Record<string, string> = { family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', wed: 'יום נישואין', other: 'תאריך' };
 const HEB_FMT = (tz?: string) => new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric', timeZone: tz || 'UTC' });
 function hebParts(d: Date, tz?: string) {
   const p = HEB_FMT(tz).formatToParts(d);
@@ -283,20 +283,29 @@ async function datesRun(app: string, when: string) {
   const now = new Date();
   const target = new Date(now.getTime() + (when === 'tomorrow' ? 86400000 : 0));
   const t = hebParts(target, 'Asia/Jerusalem');
-  const r = await db.from(a.prefix + 'donors').select('name,ambassador,birth_date,dates,deleted').eq('deleted', false);
+  const r = await db.from(a.prefix + 'donors').select('client_id,name,ambassador,birth_date').eq('deleted', false);
   // לכל כרטיס — השגריר שלו, אם הוא משתמש; ובלעדיו — המנהלים
   const ambs = (await settingJson(app, 'ambassador_logins')) || {};
   const { byLogin, admins } = await userKeys(app);
   const to = (d: any) => byLogin[String(ambs[d.ambassador] || '').toLowerCase()] || '';
   const groups: Record<string, Record<string, string[]>> = { birth: {} };
-  for (const d of r.data || []) {
-    const evOf = (iso: string) => hebParts(new Date(String(iso).slice(0, 10) + 'T12:00:00Z'));
+  const evOf = (iso: string) => hebParts(new Date(String(iso).slice(0, 10) + 'T12:00:00Z'));
+  const byId: Record<string, any> = {};
+  for (const d of (r.data || []) as any[]) {
+    byId[d.client_id] = d;
     if (d.birth_date && sameHebDay(evOf(d.birth_date), t)) addTo(groups.birth, to(d), d.name);
-    for (const x of (Array.isArray(d.dates) ? d.dates : [])) {
-      if (!x || !x.date || !sameHebDay(evOf(x.date), t)) continue;
-      const k = DATE_KINDS[x.kind] ? x.kind : 'other';
-      addTo(groups[k] = groups[k] || {}, to(d), (x.label ? x.label + ' · ' : '') + d.name);
+  }
+  // תאריך של כמה כרטיסים — שורה אחת לכל נמען, ובה שמות כולם
+  for (let from = 0; ; from += 1000) {
+    const q = await db.from(a.prefix + 'dates').select('kind,label,ddate,donor_ids').eq('deleted', false).order('client_id').range(from, from + 999);
+    for (const x of q.data || []) {
+      const own = (x.donor_ids || []).map((id: string) => byId[id]).filter(Boolean);
+      if (!own.length || !sameHebDay(evOf(x.ddate), t)) continue;
+      const k = DATE_KINDS[x.kind] ? x.kind : 'other', line = (x.label ? x.label + ' · ' : '') + own.map((d: any) => d.name).join(' · ');
+      groups[k] = groups[k] || {};
+      for (const who of new Set<string>(own.map(to))) addTo(groups[k], who, line);
     }
+    if (!q.data || q.data.length < 1000) break;
   }
   const pre = when === 'tomorrow' ? 'מחר' : 'היום';
   const sent: Record<string, number> = {};

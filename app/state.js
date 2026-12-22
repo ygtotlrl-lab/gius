@@ -22,7 +22,7 @@ var state = {
   dashPayAll: false,
   planMonth: '',
   planOpen: {},
-  donors: [], pledges: [], txns: [], plan: [], tasks: [], targets: [],
+  donors: [], dates: [], pledges: [], txns: [], plan: [], tasks: [], targets: [],
   notes: [], loans: [], loanMoves: [], budget: [], events: [],
   shtarPeople: [], shtarCalls: [], shtarLinks: [],
   // שטרות — החיפוש, הסינון, האיש הפתוח, השיחה שנרשמה בפתיחה הזו, סדר «הקודם/הבא» ומספר השורות המוצגות;

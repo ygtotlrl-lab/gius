@@ -189,7 +189,7 @@ var KV_TABLE = 'g_settings';
 // ── PUSH_CFG ──
 // הסדר שומר על המפתח הזר — כרטיסים לפני התחייבויות ושורות תכנית, התחייבויות לפני תשלומים, והלוואות לפני תנועותיהן;
 // אנשי השטרות אחרי הכרטיסים ולפני שיחותיהם, והקישורים האישיים אחרי הרשימות.
-var PUSH_TABLES = ['g_donors', 'g_pledges', 'g_txns', 'g_plan_items', 'g_tasks', 'g_targets',
+var PUSH_TABLES = ['g_donors', 'g_dates', 'g_pledges', 'g_txns', 'g_plan_items', 'g_tasks', 'g_targets',
                    'g_notes', 'g_loans', 'g_loan_moves', 'g_events', 'g_budget_items',
                    'g_shtar_people', 'g_shtar_calls', KV_TABLE, 'g_lookups', 'g_shtar_links'];
 
@@ -197,6 +197,7 @@ var PUSH_TABLES = ['g_donors', 'g_pledges', 'g_txns', 'g_plan_items', 'g_tasks',
 // אין כאן סדר תצוגה — המיון של כל רשומה בפונקציה אחת בתחום.
 var TABLES = [
   { t: 'g_donors',       key: 'client_id', soft: true },
+  { t: 'g_dates',        key: 'client_id', soft: true },
   { t: 'g_pledges',      key: 'client_id', soft: true },
   { t: 'g_txns',         key: 'client_id', soft: true },
   { t: 'g_plan_items',   key: 'client_id', soft: true },
