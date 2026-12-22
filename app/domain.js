@@ -228,8 +228,8 @@ function loanPaidGross(l, mk, fc) {
   return moves;
 }
 // כל תשלום מתחלק ביחס שבין הקרן לסכום להחזר: החלק של הקרן מקטין את החוב, והשאר — היתר עסקה.
-function loanPaidBy(l, mk) {
-  var t = loanTotal(l), a = +l.amount || 0, g = loanPaidGross(l, mk);
+function loanPaidBy(l, mk, fc) {
+  var t = loanTotal(l), a = +l.amount || 0, g = loanPaidGross(l, mk, fc);
   return t > 0 ? Math.min(a, g * a / t) : g;
 }
 function loanInterestBy(l, mk) { return Math.max(0, loanPaidGross(l, mk) - loanPaidBy(l, mk)); }
@@ -253,13 +253,12 @@ function loanLeft(l, mk) { return Math.max(0, loanTotal(l) - loanPaidGross(l, mk
 // החזרים (חלק הקרן — לטווח ארוך לפי תאריך התנועה, ובתשלומים לפי התשלומים) · היתר עסקה (חלקו בתשלומי החודש — הוצאה, ואינו חוב) ·
 // ונטו = חדשות פחות ההחזרים: היתר העסקה אינו מגדיל או מקטין את החוב.
 function loanFlow(mk, fc) {
-  var f = { m: mk, long: 0, inst: 0, repLong: 0, repInst: 0, intLong: 0, intInst: 0, grossLong: 0, grossInst: 0, setLong: 0 }, prev = shiftMonth(mk, -1);
+  var f = { m: mk, long: 0, inst: 0, repLong: 0, repInst: 0, intLong: 0, intInst: 0, setLong: 0 }, prev = shiftMonth(mk, -1);
   state.loans.forEach(function (l) {
     var k = loanIsChecks(l) ? 'Inst' : 'Long';
     if (loanTakenMonth(l) === mk) f[k.toLowerCase()] += +l.amount || 0;
-    f['rep' + k] += loanPaidBy(l, mk) - loanPaidBy(l, prev);
+    f['rep' + k] += loanPaidBy(l, mk, fc) - loanPaidBy(l, prev, fc);
     f['int' + k] += loanInterestBy(l, mk) - loanInterestBy(l, prev);
-    f['gross' + k] += loanPaidGross(l, mk, fc) - loanPaidGross(l, prev, fc);
     if (k === 'Long') f.setLong += loanSettleBy(l, mk) - loanSettleBy(l, prev);
   });
   // עלויות המימון — היתר עסקה (כהה בגרפים) ודמי התפשרות (חיוור)

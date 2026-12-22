@@ -117,7 +117,7 @@ function chartsBodyHTML() {
   var cur = curMonth(), fc = [];
   for (var i = 0; i < FC_MONTHS; i++) {
     var m = shiftMonth(cur, i), f = loanFlow(m, true);
-    fc.push({ m: m, long: f.grossLong, inst: f.grossInst });
+    fc.push({ m: m, long: f.repLong, inst: f.repInst });
   }
   var fcTot = sum(fc, function (o) { return o.long + o.inst; }), fmax = 1;
   fc.forEach(function (o) { fmax = Math.max(fmax, o.long + o.inst); });
