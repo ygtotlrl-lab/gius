@@ -193,10 +193,10 @@ var PUSH_TABLES = ['g_donors', 'g_dates', 'g_pledges', 'g_txns', 'g_plan_items',
                    'g_notes', 'g_loans', 'g_loan_moves', 'g_events', 'g_budget_items',
                    'g_shtar_people', 'g_shtar_calls', KV_TABLE, 'g_lookups', 'g_shtar_links'];
 
-// strip — עמודות שאינן נשמרות במראה; אין היום עמודה כזו, והמנגנון נשאר דרוך לסוד עתידי.
+// strip — עמודות שאינן נשמרות במראה ואינן נדחפות: עמודה שירדה מהמסד (`dates` — עברה ל-`g_dates`) ונשארה בעותק של מכשיר מפילה כל דחיפה של השורה.
 // אין כאן סדר תצוגה — המיון של כל רשומה בפונקציה אחת בתחום.
 var TABLES = [
-  { t: 'g_donors',       key: 'client_id', soft: true },
+  { t: 'g_donors',       key: 'client_id', soft: true, strip: ['dates'] },
   { t: 'g_dates',        key: 'client_id', soft: true },
   { t: 'g_pledges',      key: 'client_id', soft: true },
   { t: 'g_txns',         key: 'client_id', soft: true },

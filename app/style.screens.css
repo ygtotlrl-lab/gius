@@ -516,6 +516,7 @@ button.dx-c{cursor:pointer}
 .dx-off .btn{flex:1}
 #dx-also-l{margin-top:var(--sp-3)}
 .cp-info .dx-with{margin-top:var(--sp-2)}
+.dx-go{display:flex;margin-inline-start:auto}
 .dx-add{border:1px dashed var(--border);border-radius:var(--r-4);padding:var(--sp-4)}
 /* הלוואות לפי אנשים — כותרת לכל מלווה: השם, סמל הכרטיס כשהוא משויך, מספר ההלוואות וסך הנותר */
 .ln-person{margin-bottom:var(--sp-6)}

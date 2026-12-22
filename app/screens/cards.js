@@ -358,7 +358,7 @@ function datesRedraw() {
   var el = $('#dx-wrap'); if (el) el.innerHTML = datesListHTML();
   var n = $('#dx-n'); if (n) n.textContent = _dates.length;
   var a = $('#dx-also-l'); if (a) a.innerHTML = dxChips(_dxAlso, true);
-  var b = $('#dx-add-b'); if (b) b.innerHTML = _dxEdit >= 0 ? icon('save') + 'עדכון התאריך' : icon('plus') + 'הוספת תאריך';
+  var b = $('#dx-add-b'); if (b) b.innerHTML = _dxEdit >= 0 ? icon('save') + 'עדכון' : icon('plus') + 'הוספה';
 }
 // «מופיע גם בכרטיסים» — חיפוש כרטיס, וכל בחירה נוספת לרשימה והשדה מתרוקן
 comboDef('donor-dates', { max: 30, focusOpen: false,
@@ -451,11 +451,11 @@ function formDonor(d) {
       '<span class="chev">' + icon('down') + '</span></button><div class="dx-body" hidden><div id="dx-wrap">' + datesListHTML() + '</div>' +
       '<div class="dx-add"><div class="f2">' +
         '<label class="fld"><span>סוג</span>' + selectHTML('dx-kind', DATE_KINDS.map(function (k) { return k[1]; }), DATE_KINDS[0][1], '') + '</label>' +
-        '<label class="fld"><span>של מי / פירוט</span><input class="inp" id="dx-label" placeholder="למשל: הבת רבקה"></label>' +
+        '<label class="fld"><span>שם</span><input class="inp" id="dx-label"></label>' +
       '</div><div class="f2 f2-tight dp-pair">' + datePairHTML('dx', '', { empty: true, start: '1980-01-01' }) + '</div>' +
       '<div class="fld"><span>מופיע גם בכרטיסים</span>' + comboHTML('donor-dates', { id: 'dx-also', label: 'מופיע גם בכרטיסים', placeholder: 'חיפוש כרטיס…' }) +
         '<div class="dx-with" id="dx-also-l"></div></div>' +
-      '<button type="button" class="btn ghost" data-act="dx-add" id="dx-add-b">' + icon('plus') + 'הוספת תאריך</button></div></div></div>' +
+      '<button type="button" class="btn dx-go" data-act="dx-add" id="dx-add-b">' + icon('plus') + 'הוספה</button></div></div></div>' +
     affChipsHTML(d) +
     '<label class="star-pick"><input type="checkbox" id="d-star"' + (d && d.starred ? ' checked' : '') + '>' + icon('star') + '<span>VIP</span></label>' +
     '<label class="fld chk"><input type="checkbox" id="d-general"' + (d && d.is_general ? ' checked' : '') + '><span>כרטיס כללי — מגבית, פרויקט וכדומה; מוצג בנפרד בתחתית הרשימה</span></label>',
@@ -499,7 +499,7 @@ function saveDonor(id) {
   var row = { name: name, ambassador: nullable(val('d-amb')), birth_date: nullable(val('d-birth-date')),
               role: nullable(val('d-role')), phone: ph.phone, notes: nullable(val('d-notes')),
               is_general: checked('d-general'), starred: checked('d-star'), affiliations: affRead() };
-  // תאריך שמולא ולא נלחץ עליו «הוספת תאריך» — נשמר עם הכרטיס
+  // תאריך שמולא ולא נלחץ עליו «הוספה» — נשמר עם הכרטיס
   if (val('dx-date')) datesAdd();
   if (id) return update('g_donors', id, row).then(function (d) { saveDates(id); return d; });
   return insert('g_donors', row).then(function (d) {
