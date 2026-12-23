@@ -105,7 +105,7 @@ function lookupForm(kind, r) {
     '<label class="fld"><span>' + esc(l ? l.one : 'ערך') + '</span>' +
     '<input class="inp" id="l-label" autocomplete="off" value="' + esc(r ? r.label : '') + '"></label>' +
     // מתווך — האחוז שלו מסך הקרנות שדרכו; כל הלוואה מחושבת מחודש הלקיחה שלה
-    (kind === LK_BROKER ? feeFieldsHTML(brokerRule(r), { pct: true }) + '<div class="hint">מתוך סך הקרנות הפתוחות בהלוואות שרשומות עליו. החזר משפיע מהחודש הבא.</div>' : ''),
+    (kind === LK_BROKER ? feeFieldsHTML(brokerRule(r), { pct: true }) + '<div class="hint">מתוך סך הקרנות הפתוחות בהלוואות שרשומות עליו. אחוז אחר להלוואה מסוימת — בטופס ההלוואה. החזר משפיע מהחודש הבא.</div>' : ''),
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (r ? '<button class="btn danger" data-act="look-del" data-id="' + esc(r.client_id) + '">מחיקה</button>' : '') +
     '<button class="btn" data-act="look-save" data-id="' + esc(r ? r.client_id : '') + '" data-k="' + esc(kind) + '" data-ksave>' + icon('save') + 'שמירה</button>');

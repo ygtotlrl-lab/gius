@@ -4,7 +4,7 @@ import { readNum } from '../core/util.js';
 import { esc, toast } from '../core/ui.js';
 import { MONTH_SHORT, MSG_FEE_AMT, MSG_FEE_PCT, MSG_FEE_STEP } from './constants.js';
 import { icon } from './icons.js';
-import { ils, val } from './domain.js';
+import { brokerRule, feeOn, feeRate, ils, loanCurMonth, lookupById, val } from './domain.js';
 
 function box() { return document.getElementById('fee-box'); }
 function isPct() { return val('fee-mode') === 'pct'; }
@@ -12,7 +12,7 @@ function isYear() { return val('fee-every') === 'year'; }
 function valInp(id, pct, v, attrs) {
   return '<input class="inp" ' + (id ? 'id="' + id + '" ' : '') + (attrs || '') + (pct ? '' : ' data-amt') + ' inputmode="decimal" data-inp="fee" value="' + esc(v || '') + '">';
 }
-function valLabel(pct, year) { return pct ? 'אחוז לשנה *' : year ? 'סכום לשנה *' : 'סכום לחודש *'; }
+function valLabel(pct, year, opt) { return opt ? 'אחוז לשנה' : pct ? 'אחוז לשנה *' : year ? 'סכום לשנה *' : 'סכום לחודש *'; }
 function stepHTML(s, pct) {
   return '<div class="fee-step"><input class="inp" type="month" data-fm aria-label="מחודש" value="' + esc(s && s.m || '') + '">' +
     '<span class="fee-v">' + valInp('', pct, s && (pct ? s.p : s.a), 'data-fv aria-label="' + (pct ? 'אחוז' : 'סכום') + ' חדש" placeholder="' + (pct ? 'אחוז לשנה' : 'סכום') + '"') + '</span>' +
@@ -25,7 +25,7 @@ function feeFieldsHTML(r, o) {
   return '<div id="fee-box"' + (o.pct ? ' data-only-pct' : '') + '><input type="hidden" id="fee-mode" value="' + (pct ? 'pct' : 'amt') + '">' +
     (o.pct ? '' : '<div class="ln-choice ln-seg" role="radiogroup" aria-label="סכום או אחוז">' + mode('amt', 'סכום קבוע', 'אותו סכום בכל תשלום') + mode('pct', 'אחוז מהקרן', 'משתנה עם הקרן שנותרה') + '</div>') +
     '<div class="' + (o.count ? 'fee-row' : 'f2') + '">' +
-      '<label class="fld"><span id="fee-lab">' + valLabel(pct, year) + '</span><span id="fee-val" class="fee-v">' + valInp('fee-a', pct, pct ? r.p : r.a) + '</span></label>' +
+      '<label class="fld"><span id="fee-lab">' + valLabel(pct, year, o.pct) + '</span><span id="fee-val" class="fee-v">' + valInp('fee-a', pct, pct ? r.p : r.a) + '</span></label>' +
       '<label class="fld"><span>מתי</span><select class="inp" id="fee-every" data-chg="fee"><option value="month">כל חודש</option><option value="year"' + (year ? ' selected' : '') + '>פעם בשנה</option></select></label>' +
       '<label class="fld" id="fee-month-box"' + (year ? '' : ' hidden') + '><span>בחודש</span><select class="inp" id="fee-month"><option value="">חודש הלקיחה</option>' + MONTH_SHORT.map(function (m, i) {
         return '<option value="' + (i + 1) + '"' + (r.month === i + 1 ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label>' +
@@ -47,7 +47,7 @@ function feeMode(el) {
 }
 function feeSync() {
   var lab = document.getElementById('fee-lab'); if (!lab) return;
-  lab.textContent = valLabel(isPct(), isYear());
+  lab.textContent = valLabel(isPct(), isYear(), box().hasAttribute('data-only-pct'));
   document.getElementById('fee-month-box').hidden = !isYear();
   // מה יוצא מהאחוז היום — לפי סכום ההלוואה שבטופס
   var out = document.getElementById('fee-calc'), amt = document.getElementById('o-amount');
@@ -68,9 +68,10 @@ function feeStepAdd() {
   s.lastElementChild.querySelector('[data-fm]').focus();
 }
 function feeStepRm(el) { el.closest('.fee-step').remove(); }
-// מה שבטופס — {a, p, every, month, steps}, או null והודעה; שינוי ב-0 — הפסקה מאותו חודש
-function feeRead() {
+// מה שבטופס — {a, p, every, month, steps}, או null והודעה; opt — מתווך, שהאחוז שלו רשות (אפשר אחוז לכל הלוואה); שינוי ב-0 — הפסקה מאותו חודש
+function feeRead(opt) {
   var pct = isPct(), v = readNum(document.getElementById('fee-a'), 0), raw = feeStepsRaw();
+  if (opt && !(v > 0) && !raw.length) return { a: null, p: null, every: isYear() ? 'year' : 'month', month: isYear() ? +val('fee-month') || null : null, steps: null };
   if (!(v > 0)) { toast(pct ? MSG_FEE_PCT : MSG_FEE_AMT, null, 'warn'); return null; }
   if (raw.some(function (s) { return !/^\d{4}-\d{2}$/.test(s.m) || !(s.v >= 0); })) { toast(MSG_FEE_STEP, null, 'warn'); return null; }
   raw.sort(function (x, y) { return x.m < y.m ? -1 : x.m > y.m ? 1 : 0; });
@@ -78,4 +79,14 @@ function feeRead() {
            steps: raw.length ? raw.map(function (s) { return pct ? { m: s.m, p: s.v } : { m: s.m, a: s.v }; }) : null };
 }
 
-export { feeFieldsHTML, feeMode, feeRead, feeStepAdd, feeStepRm, feeSync };
+// בטופס ההלוואה — מתווך שנבחר פותח את האחוז שלו בהלוואה הזו, והאחוז הכללי שלו — בטקסט הממלא
+function brokerPick() {
+  var bx = document.getElementById('o-br-box'), id = val('o-broker'), b = id && lookupById(id), i = document.getElementById('o-br-pct');
+  if (!bx) return;
+  bx.hidden = !b;
+  if (!b) { i.value = ''; return; }
+  var r = brokerRule(b), p = feeOn(r) ? feeRate(r, loanCurMonth()).p : 0;
+  i.placeholder = p > 0 ? p + '% — הכללי שלו' : 'אחוז לשנה';
+}
+
+export { brokerPick, feeFieldsHTML, feeMode, feeRead, feeStepAdd, feeStepRm, feeSync };
