@@ -304,16 +304,16 @@ function loanRowHTML(l, cur, withName) {
     '<span class="ln-r-end"><small>נותר להחזיר</small><b>' + esc(ils(loanLeft(l, cur))) + '</b>' + (l.status ? '<span class="badge brand">' + esc(l.status) + '</span>' : '') + '</span>' +
   '</button>';
 }
-// הסיכום של כל מלווה, בראש הרכיב שלו (ושל מתווך — מעל המלווים שלו, ובו גם מה שמגיע לו החודש) — כמו בפס הכרטיס: הלוואות (הקרן) · יתרה («נותר להחזיר» של ההלוואות שמתחת) ·
+// הסיכום של כל מלווה, בגובה השם שלו, בלי רקע (ושל מתווך — מעל המלווים שלו, ובו גם מה שמגיע לו החודש) — כמו בפס הכרטיס: הלוואות (הקרן) · יתרה («נותר להחזיר» של ההלוואות שמתחת) ·
 // עלות מימון: היתר העסקה כולו, ודמי ההתפשרות שנצברו מתחילת התקופה — כמו בעיגול שבראש המסך.
 function personSumHTML(list, cur, broker) {
   var left = sum(list, function (l) { return loanLeft(l, cur); });
   var fin = sum(list, function (l) { return loanInterest(l) + loanSettleBy(l, cur) - loanSettleBy(l, startMonth()); });
-  var due = broker ? sum(list, function (l) { return loanBrokerBy(l, cur) - loanBrokerBy(l, shiftMonth(cur, -1)); }) : 0;
-  return '<div class="cb-sum ln-psum" style="--n:' + (broker ? 4 : 3) + '">' + [['סה״כ הלוואות', sum(list, function (l) { return +l.amount || 0; }), ''],
-    ['סה״כ יתרה', left, left > 0 ? 'bad' : 'ok'], ['סה״כ עלות מימון', fin, fin > 0 ? 'gold' : 'plain']].concat(broker ? [['האחוזים שלו החודש', due, due > 0 ? 'gold' : 'plain']] : []).map(function (x) {
-    return '<span class="' + x[2] + '"><small>' + x[0] + '</small><b>' + esc(ils(x[1])) + '</b></span>';
-  }).join('') + '</div>';
+  // המספרים בלבד, בעמודות קבועות — כך הם מתיישרים זה מתחת לזה בין מלווה למלווה; אפס — קו
+  return '<span class="ln-psum' + (broker ? ' br' : '') + '">' + [['הלוואות', sum(list, function (l) { return +l.amount || 0; }), ''],
+    ['יתרה', left, left > 0 ? 'bad' : ''], ['עלות מימון', fin, fin > 0 ? 'gold' : '']].map(function (x) {
+    return '<span class="' + x[2] + '" title="' + esc('סה״כ ' + x[0] + ' ' + ils(x[1])) + '"><small>' + x[0] + '</small><b>' + (x[1] ? esc(Math.round(x[1]).toLocaleString('en-US')) : '—') + '</b></span>';
+  }).join('') + '</span>';
 }
 // לפי אנשים, קבוע: אות גדולה לפני כל קבוצת אנשים שמתחילים בה, ולכל מלווה — רכיב לבן ובו ההלוואות שלו.
 // קבוצה לכל כרטיס, ולכל שם חופשי כפי שהוקלד — שם חופשי אינו משויך לכרטיס מעצמו: אי אפשר לדעת שזה אותו אדם
@@ -329,8 +329,8 @@ function peopleHTML(list, cur, letters) {
   order.forEach(function (k) {
     var g = groups[k], L = (g.name.trim().charAt(0) || '#');
     if (letters && L !== letter) { letter = L; h += '<div class="ln-letter" aria-hidden="true"><span><b>' + esc(L) + '</b></span></div>'; }
-    h += '<div class="ln-person">' + esc(g.name) + (g.list.length > 1 ? '<span class="cnt">' + g.list.length + '</span>' : '') + '</div>' +
-      '<div class="ln-pblock">' + personSumHTML(g.list, cur) + g.list.map(function (l) { return loanRowHTML(l, cur); }).join('') + '</div>';
+    h += '<div class="ln-person"><span class="ln-pn">' + esc(g.name) + (g.list.length > 1 ? ' <span class="cnt">' + g.list.length + '</span>' : '') + '</span>' + personSumHTML(g.list, cur) + '</div>' +
+      '<div class="ln-pblock">' + g.list.map(function (l) { return loanRowHTML(l, cur); }).join('') + '</div>';
   });
   return h;
 }
@@ -341,8 +341,8 @@ function brokerPayHTML(own, cur) {
     var v = loanViaMonth(l, cur), k = (l.broker_via && l.broker_via.k === 'part' ? 'ההפרש אצל ' : 'דמי ההתפשרות של ') + lenderOf(l);
     if (v > 0) { if (!by[k]) { by[k] = 0; L.push(k); } by[k] += v; }
   });
-  if (!L.length) return '';
-  return '<div class="br-sum ln-br-pay">' + [['האחוזים שלו', mine]].concat(L.map(function (k) { return [k, by[k]]; })).map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(ils(x[1])) + '</b></div>'; }).join('') +
+  if (!L.length && !mine) return '';
+  return '<div class="br-sum ln-br-pay">' + (L.length ? [['האחוזים שלו', mine]] : []).concat(L.map(function (k) { return [k, by[k]]; })).map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(ils(x[1])) + '</b></div>'; }).join('') +
     '<div class="on"><span>להעביר למתווך — ' + esc(monthLabel(cur)) + '</span><b>' + esc(ils(mine + sum(L, function (k) { return by[k]; }))) + '</b></div></div>';
 }
 function loansBodyHTML() {
@@ -369,7 +369,7 @@ function loansBodyHTML() {
       var own = by[b.client_id] || [];
       if (!own.length && (state.loansQ || state.loansStatus)) return;
       var r = brokerRule(b);
-      h += '<section class="ln-broker"><div class="ln-br-h">' + icon('user') + '<b>' + esc(b.label) + '</b><span class="cnt">' + own.length + '</span><small>מתווך' + (r.every === 'year' ? ' · מקבל פעם בשנה' : '') + '</small>' +
+      h += '<section class="ln-broker"><div class="ln-br-h">' + icon('user') + '<b>' + esc(b.label) + '</b><span class="cnt">' + own.length + '</span>' + (r.every === 'year' ? '<small>מקבל פעם בשנה</small>' : '') +
         '<button type="button" class="ln-br-mg" data-act="broker-open" data-id="' + esc(b.client_id) + '">' + icon('settings') + 'ניהול</button></div>' +
         (own.length ? personSumHTML(own, cur, true) + brokerPayHTML(own, cur) + '<div class="ln-br-in">' + peopleHTML(own, cur, false) + '</div>' : '<div class="ln-br-in">' + emptyHint('אין עדיין הלוואות משויכות — מוסיפים ב«ניהול»') + '</div>') + '</section>';
     });
