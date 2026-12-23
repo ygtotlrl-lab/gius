@@ -7,9 +7,9 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
          TTL_MOVE_EDIT } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { brokerPick, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
+import { feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
-import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
+import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
          monthKeyOf, monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, sum, update, val } from '../domain.js';
 
 // תאריך מלא, או חודש בלבד כשהיום אינו ידוע.
@@ -204,7 +204,6 @@ function monthBodyHTML(k) {
 function auxBodyHTML(k) { return k === 'chart' ? chartsBodyHTML() : MONTH_WIN[k] ? monthBodyHTML(k) : dueBodyHTML(); }
 
 // המלווה — הכרטיס שההלוואה משויכת אליו (`donor_client_id`), ובלעדיו — השם שהוקלד (`lender`)
-function lenderOf(l) { var d = l.donor_client_id ? donorById(l.donor_client_id) : null; return d ? d.name : l.lender || ''; }
 function loanMatches() {
   var q = String(state.loansQ || '').trim().toLowerCase();
   var st = state.loansStatus;
@@ -256,10 +255,10 @@ function viewLoans() {
 
 // פרטי ההלוואה, שורה אחרי שורה — לפי מה שמולא בה
 // הכלל במילים — התעריף שחל החודש, ובאחוז גם כמה יוצא היום; ואחריו השינויים שעוד לא הגיעו
-function rateTxt(x, r) { return (x.p > 0 ? x.p + '% לשנה' : ils(x.a) + (r.every === 'year' ? ' לשנה' : ' לחודש')) + (r.every === 'year' && x.p > 0 ? ', פעם בשנה' : ''); }
+function rateTxt(x, r) { return x.p > 0 ? x.p + '%' : ils(x.a) + (r.every === 'year' ? ' פעם בשנה' : ' לחודש'); }
 function feeTxt(r, l) {
   var cur = curMonth(), x = feeRate(r, cur), bal = l ? loanBalance(l, shiftMonth(cur, -1)) : 0;
-  return rateTxt(x, r) + (x.p > 0 && bal > 0 ? ' — ' + ils(bal * x.p / 100 / (r.every === 'year' ? 1 : 12)) + (r.every === 'year' ? '' : ' לחודש') : '') +
+  return rateTxt(x, r) + (x.p > 0 && bal > 0 ? ' — ' + ils(bal * x.p / 100 / (r.every === 'year' ? 1 : 12)) + (r.every === 'year' ? ' פעם בשנה' : ' לחודש') : '') +
     r.steps.filter(function (s) { return s.m > cur; }).map(function (s) { return ', ומ־' + mmYYYY(s.m) + ' ' + rateTxt({ a: +s.a || 0, p: +s.p || 0 }, r); }).join('');
 }
 function loanLines(l, withName) {
@@ -283,7 +282,7 @@ function loanLines(l, withName) {
   if (i > 0) out.push('היתר עסקה: ' + ils(i));
   var r = feeRule(l), br = loanBroker(l);
   if (l.kind === 'long' && feeOn(r)) out.push('דמי התפשרות: ' + feeTxt(r, l) + (r.cap ? ', ' + r.cap + ' תשלומים' : ''));
-  if (br && (withName || +l.broker_pct > 0)) out.push('מתווך: ' + (withName ? br.label : '') + (withName && +l.broker_pct > 0 ? ' — ' : '') + (+l.broker_pct > 0 ? feeTxt(loanBrokerRule(l), l) : ''));
+  if (br) out.push('מתווך: ' + (withName ? br.label + ' — ' : '') + (+l.broker_pct > 0 ? feeTxt(loanBrokerRule(l), l) : 'עוד לא נקבע אחוז'));
   if (l.kind === 'long') { var mv = sum(movesOf(l.client_id), function (m) { return m.amount; }); if (mv) out.push('הוחזר: ' + ils(mv)); }
   if (l.note) out.push('הערה: ' + l.note);
   return out;
@@ -355,11 +354,12 @@ function loansBodyHTML() {
     var by = {}, free = [];
     list.forEach(function (l) { var b = loanBroker(l); if (b) (by[b.client_id] = by[b.client_id] || []).push(l); else free.push(l); });
     lookupRows(LK_BROKER).forEach(function (b) {
-      var own = by[b.client_id];
-      if (!own) return;
+      var own = by[b.client_id] || [];
+      if (!own.length && (state.loansQ || state.loansStatus)) return;
       var r = brokerRule(b);
-      h += '<section class="ln-broker"><div class="ln-br-h">' + icon('user') + '<b>' + esc(b.label) + '</b><span class="cnt">' + own.length + '</span><small>מתווך' + (feeOn(r) ? ' · ' + esc(feeTxt(r)) : '') + (own.some(function (l) { return +l.broker_pct > 0; }) ? ' · אחוז משלה בחלק מההלוואות' : '') + '</small></div>' +
-        personSumHTML(own, cur, true) + '<div class="ln-br-in">' + peopleHTML(own, cur, false) + '</div></section>';
+      h += '<section class="ln-broker"><div class="ln-br-h">' + icon('user') + '<b>' + esc(b.label) + '</b><span class="cnt">' + own.length + '</span><small>מתווך' + (r.every === 'year' ? ' · מקבל פעם בשנה' : '') + '</small>' +
+        '<button type="button" class="ln-br-mg" data-act="broker-open" data-id="' + esc(b.client_id) + '">' + icon('settings') + 'ניהול</button></div>' +
+        (own.length ? personSumHTML(own, cur, true) + '<div class="ln-br-in">' + peopleHTML(own, cur, false) + '</div>' : '<div class="ln-br-in">' + emptyHint('אין עדיין הלוואות משויכות — מוסיפים ב«ניהול»') + '</div>') + '</section>';
     });
     h += peopleHTML(free, cur, true);
   }
@@ -449,10 +449,9 @@ function loanWinHTML(l) {
     '<div class="f2"><label class="fld"><span>סטטוס *</span><select class="inp" id="o-status"><option value="">— בחירה —</option>' + LOAN_STATUSES.map(function (s) {
       return '<option' + (l && l.status === s ? ' selected' : '') + '>' + esc(s) + '</option>';
     }).join('') + '</select></label>' +
-    '<label class="fld"><span>מתווך</span><select class="inp" id="o-broker" data-chg="broker"><option value="">— ללא —</option>' + lookupRows(LK_BROKER).map(function (b) {
+    '<label class="fld"><span>מתווך</span><select class="inp" id="o-broker"><option value="">— ללא —</option>' + lookupRows(LK_BROKER).map(function (b) {
       return '<option value="' + esc(b.client_id) + '"' + (l && l.broker_client_id === b.client_id ? ' selected' : '') + '>' + esc(b.label) + '</option>';
     }).join('') + '</select></label></div>' +
-    '<label class="fld" id="o-br-box"' + (l && loanBroker(l) ? '' : ' hidden') + '><span>אחוז לשנה למתווך בהלוואה הזו</span><input class="inp" id="o-br-pct" inputmode="decimal" value="' + esc(l && +l.broker_pct > 0 ? +l.broker_pct : '') + '"></label>' +
   '</section>';
   var foot = '<div class="ln-foot">' + (l ? '<button class="btn danger" data-act="loan-del" data-id="' + id + '">מחיקה</button>' : '') +
       '<button class="btn" data-act="loan-save" data-id="' + id + '" data-ksave>' + icon('save') + 'שמירה</button></div>';
@@ -496,7 +495,7 @@ function loanWinHTML(l) {
           esc(l && +l.repay_total > +l.amount ? l.repay_total : '') + '"></label></div>' +
         '<div class="ln-fin-note" id="o-int-note"><b>היתר עסקה</b><span id="o-int-sum">ממלאים אחד מהשניים — אחוז או סכום להחזר. ההפרש מעל הקרן הוא עלות המימון, ואינו חוב.</span></div></div>' +
       '<div class="ln-fin" id="o-fin-set"' + (fin === 'set' ? '' : ' hidden') + '>' +
-        feeFieldsHTML(l ? feeRule(l) : feeRule({}), { count: true }) +
+        feeFieldsHTML(l ? feeRule(l) : feeRule({})) +
         '<div class="ln-fin-note"><b>דמי התפשרות</b><span><span id="fee-calc"></span>משולמים מחודש הלקיחה ועד שהקרן מוחזרת, או עד מספר התשלומים; ובאחוז — לפי הקרן שנותרה, והחזר משפיע מהחודש הבא. זו עלות המימון, ואינה חוב.</span></div></div>' +
     '</div></div>';
   var p2 = '<section class="ln-p2a"><h3>פרטי ההחזר</h3>' +
@@ -583,7 +582,7 @@ function auxWinHTML() {
       '<div class="ln-wbody">' + auxBodyHTML(k) + '</div></div>' }).replace('<div class="card-win"', '<div class="card-win" data-key="' + esc(k) + '"');
 }
 // אחרי שחלון ההלוואה נפתח — הסיכומים שמתחת לשדות
-function loansAfter() { centerLetters(); if ($('#ln-w-loan')) { ckSync(); intSum(); feeSync(); brokerPick(); } }
+function loansAfter() { centerLetters(); if ($('#ln-w-loan')) { ckSync(); intSum(); feeSync(); } }
 // האות בעיגול — במרכז לפי הגליף עצמו: מידות השורה (ascent · descent) שונות בין גופנים ומחשבים, וכל מרכוז ב-CSS נשען עליהן.
 // כאן נמדדים קצות האות בפועל (measureText), והאות מוזזת כך שמרכזה במרכז העיגול.
 var _lnCtx = null;
@@ -794,8 +793,10 @@ function saveLoan(id) {
   if (!td && !tm) { toast(MSG_LOAN_TAKEN, null, 'warn'); return; }
   if (!status) { toast(MSG_LOAN_STATUS, null, 'warn'); return; }
   var row = { lender: lender, donor_client_id: dn ? donorId : null, amount: amount, kind: kind,
-              taken_date: td, taken_month: tm, status: status, note: nullable(val('o-note')), broker_client_id: nullable(val('o-broker')),
-              broker_pct: val('o-broker') && readNum($('#o-br-pct'), 0) > 0 ? readNum($('#o-br-pct'), 0) : null };
+              taken_date: td, taken_month: tm, status: status, note: nullable(val('o-note')), broker_client_id: nullable(val('o-broker')) };
+  // האחוז נקבע בפאנל של המתווך — מתווך אחר (או בלי) מתחיל בלי אחוז
+  var was = id && state.loans.filter(function (x) { return x.client_id === id; })[0];
+  if (!was || String(was.broker_client_id || '') !== String(row.broker_client_id || '')) row.broker_pct = null;
   if (kind === 'checks') {
     var n = readNum($('#o-ck-n'), 0), uneq = $('#o-ck-uneq').checked;
     if (!(n > 0) || n !== Math.round(n)) { toast(MSG_CK_COUNT, null, 'warn'); return; }

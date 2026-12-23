@@ -5,8 +5,7 @@ import { KV_TABLE, LISTS, LK_AMBASSADOR, LK_BROKER, MSG_SHT_LINK_COPIED, MSG_SHT
 import { gauthCardHTML } from '../../core/gauth.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { feeFieldsHTML } from '../fees.js';
-import { $, brokerRule, feeOn, feeRate, loanCurMonth, isManagerAmb, shtManagers, TARGET_DEFAULT_KEY, emptyBox, ils, insert, listDef, lookupRows, monthAmount, monthLabel, monthTxnsInit, num, sum,
+import { $, isManagerAmb, shtManagers, TARGET_DEFAULT_KEY, emptyBox, ils, insert, listDef, lookupRows, monthAmount, monthLabel, monthTxnsInit, num, sum,
          targetDefault, targetOwn, upsertBy, val } from '../domain.js';
 
 // ── הרשימות ──
@@ -25,11 +24,12 @@ function lookupCardHTML(l) {
   return h + '<div class="look-list">' + rows.map(function (r) {
     return '<div class="list-item" data-act="look-edit" data-k="' + esc(l.kind) + '" data-drag="' + esc(l.kind) + '" data-id="' + esc(r.client_id) + '">' +
       '<span class="grip" data-grip aria-hidden="true">⣿</span>' +
-      '<span class="list-val">' + esc(r.label) + (l.kind === LK_BROKER && feeOn(brokerRule(r)) ? '<small class="look-fee">' + feeRate(brokerRule(r), loanCurMonth()).p + '% לשנה' + (brokerRule(r).every === 'year' ? ', פעם בשנה' : '') + '</small>' : '') +
-'</span>' +
+      '<span class="list-val">' + esc(r.label) + '</span>' +
       // מנהל — מגן שנדלק ונכבה בלחיצה (`sht_managers`): השגריר רואה בקישור את כולם, ומי שהמייל שלו של שגריר מנהל — נכנס להגדרות
       (l.kind === LK_AMBASSADOR ? '<button class="look-admin' + (isManagerAmb(r.label) ? ' on' : '') + '" data-act="amb-mgr" data-v="' + esc(r.label) + '" aria-pressed="' + isManagerAmb(r.label) +
         '" aria-label="מנהל" title="' + (isManagerAmb(r.label) ? 'מנהל — לחיצה מבטלת' : 'סימון כמנהל') + '">' + icon('admin') + '</button>' : '') +
+      // מתווך — הפאנל שלו: ההלוואות והאחוז בכל אחת (`app/broker.js`)
+      (l.kind === LK_BROKER ? '<button class="look-link" data-act="broker-open" data-id="' + esc(r.client_id) + '">' + icon('settings') + '<span>ניהול</span></button>' : '') +
       (l.kind === LK_AMBASSADOR ? '<button class="look-link" data-act="sht-link" data-id="' + esc(r.client_id) + '" aria-label="העתקת קישור אישי לשטרות" title="העתקת קישור אישי לשטרות">' +
         icon('link') + '<span>העתקת קישור</span></button>' : '') + '</div>';
   }).join('') + '</div></section>';
@@ -103,9 +103,7 @@ function lookupForm(kind, r) {
   var l = listDef(kind);
   openModal((r ? TTL_EDIT_PRE : TTL_ADD_PRE) + (l ? l.one : ''),
     '<label class="fld"><span>' + esc(l ? l.one : 'ערך') + '</span>' +
-    '<input class="inp" id="l-label" autocomplete="off" value="' + esc(r ? r.label : '') + '"></label>' +
-    // מתווך — האחוז שלו מסך הקרנות שדרכו; כל הלוואה מחושבת מחודש הלקיחה שלה
-    (kind === LK_BROKER ? feeFieldsHTML(brokerRule(r), { pct: true }) + '<div class="hint">מתוך סך הקרנות הפתוחות בהלוואות שרשומות עליו. אחוז אחר להלוואה מסוימת — בטופס ההלוואה. החזר משפיע מהחודש הבא.</div>' : ''),
+    '<input class="inp" id="l-label" autocomplete="off" value="' + esc(r ? r.label : '') + '"></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (r ? '<button class="btn danger" data-act="look-del" data-id="' + esc(r.client_id) + '">מחיקה</button>' : '') +
     '<button class="btn" data-act="look-save" data-id="' + esc(r ? r.client_id : '') + '" data-k="' + esc(kind) + '" data-ksave>' + icon('save') + 'שמירה</button>');

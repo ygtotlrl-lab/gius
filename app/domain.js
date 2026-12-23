@@ -248,15 +248,15 @@ function loanPaidBy(l, mk, fc) {
   return t > 0 ? Math.min(a, g * a / t) : g;
 }
 function loanInterestBy(l, mk) { return Math.max(0, loanPaidGross(l, mk) - loanPaidBy(l, mk)); }
-// דמי התפשרות — הכלל: סכום (`a`), או אחוז לשנה (`p`) מהקרן שנותרה; כל חודש, או פעם בשנה (`every`) — בחודש שנקבע, ובלעדיו בחודש הלקיחה;
-// שינויים (`steps` — [{m, a|p}]): מחודש m ואילך; ובמספר תשלומים (`cap`) — עד שנגמרו. של ההלוואה — בעמודות `settle_*`, ושל המתווך — ב-`fee` שבשורת הרשימה.
+// דמי התפשרות — הכלל: סכום (`a`), או אחוז (`p`, לשנה שלמה) מהקרן שנותרה; כל חודש, או פעם בשנה (`every`) — בחודש שנקבע, ובלעדיו בחודש הלקיחה;
+// שינויים (`steps` — [{m, a|p}]): מחודש m ואילך; ובמספר תשלומים (`cap`) — עד שנגמרו. של ההלוואה — בעמודות `settle_*`, ושל המתווך — האחוז ב-`broker_pct` שבהלוואה, והמועד ב-`fee` שבשורת הרשימה.
 function feeRule(l) {
   return { a: +l.settle_amount || 0, p: +l.settle_pct || 0, every: l.settle_every || 'month', month: +l.settle_month || 0,
            steps: Array.isArray(l.settle_steps) ? l.settle_steps : [], cap: +l.settle_count || 0 };
 }
 function brokerRule(b) {
   var f = b && b.fee || {};
-  return { a: 0, p: +f.p || 0, every: f.every || 'month', month: +f.month || 0, steps: Array.isArray(f.steps) ? f.steps : [], cap: 0 };
+  return { a: 0, p: 0, every: f.every || 'month', month: +f.month || 0, steps: [], cap: 0 };
 }
 function feeOn(r) { return r.a > 0 || r.p > 0; }
 // התעריף שחל בחודש — השינוי האחרון שחודשו הגיע, ובלעדיו הבסיס
@@ -283,12 +283,10 @@ function feeBy(l, r, mk) {
   }
   return tot;
 }
+function lenderOf(l) { var d = l.donor_client_id ? donorById(l.donor_client_id) : null; return d ? d.name : l.lender || ''; }
 function loanBroker(l) { return l.broker_client_id ? lookupById(l.broker_client_id) : null; }
-// התעריף של המתווך בהלוואה — אחוז משלה (`broker_pct`), ובלעדיו האחוז הכללי שלו; מתי משלמים — תמיד לפי המתווך
-function loanBrokerRule(l) {
-  var r = brokerRule(loanBroker(l));
-  return +l.broker_pct > 0 ? Object.assign(r, { p: +l.broker_pct, steps: [] }) : r;
-}
+// התעריף של המתווך — האחוז שלו בהלוואה (`broker_pct`, נקבע בפאנל שלו), ומתי משלמים — לפי המתווך (`fee`)
+function loanBrokerRule(l) { return Object.assign(brokerRule(loanBroker(l)), { p: +l.broker_pct || 0 }); }
 function loanBrokerBy(l, mk) { return loanBroker(l) ? feeBy(l, loanBrokerRule(l), mk) : 0; }
 // דמי ההתפשרות של ההלוואה — למלווה (בהסדר או תאריך) ולמתווך (בכל הלוואה שלו)
 function loanSettleBy(l, mk) { return (loanIsChecks(l) ? 0 : feeBy(l, feeRule(l), mk)) + loanBrokerBy(l, mk); }
@@ -926,7 +924,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
+export { lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
          $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,

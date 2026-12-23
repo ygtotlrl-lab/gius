@@ -27,7 +27,8 @@ import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, d
 import { formPlan, planShare, savePlan, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
-import { brokerPick, feeMode, feeRead, feeStepAdd, feeStepRm, feeSync } from './fees.js';
+import { brokerAdd, brokerOpen, brokerRm, brokerSave, brokerSync } from './broker.js';
+import { feeMode, feeStepAdd, feeStepRm, feeSync } from './fees.js';
 import { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
 import { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtMethodPick, shtOpen, shtRefresh,
          shtStatusPick, shtStep, shtGiveHTML, viewShtarot } from './screens/shtarot.js';
@@ -455,6 +456,9 @@ var DOM_ACTIONS = {
   'fin-mode': finMode,
   'set-count': setCount,
   'fee-mode': feeMode,
+  'broker-open': brokerOpen,
+  'broker-rm': brokerRm,
+  'broker-save': function () { return runSave(brokerSave, MSG_SAVED_OK); },
   'fee-step-add': feeStepAdd,
   'fee-step-rm': feeStepRm,
   'ln-win': function (el) { state.lnWin = el.dataset.k; render(); },
@@ -530,13 +534,10 @@ var DOM_ACTIONS = {
       .map(function (x) { return x.label; });
     if (uniqHas(others, txt)) { toast(MSG_VALUE_EXISTS, null, 'warn'); return; }
     return runSave(function () {
-      var fee = kind === LK_BROKER ? feeRead(true) : undefined;
-      if (fee === null) return;
       var r = id ? lookupById(id) : null;
       var row = r ? Object.assign({}, r, { label: txt, updated_at: Date.now() })
                   : { client_id: newClientId(), kind: kind, label: txt,
                       sort: lookupRows(kind).length + 1, deleted: false, deleted_at: null };
-      if (fee) row.fee = { p: fee.p, every: fee.every, month: fee.month, steps: fee.steps };
       lookupPut(row);
       return row;
     }, MSG_SAVED_OK);
@@ -587,6 +588,7 @@ document.addEventListener('input', function (e) {
   if (el.dataset.inp === 'ck-sync') { ckSync(); intSync('p'); planSync(); feeSync(); }
   if (el.dataset.inp === 'plan-sync') planSync();
   if (el.dataset.inp === 'fee') feeSync();
+  if (el.dataset.inp === 'broker') brokerSync();
   if (el.dataset.inp === 'int-p') intSync('p');
   if (el.dataset.inp === 'int-t') intSync('t');
   if (el.dataset.inp === 'p-so' || el.id === 'p-amount') pSoSync();
@@ -605,7 +607,8 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'cards-aff') { state.cards.aff = el.value; cardsRefresh(); return; }
   if (el.dataset.chg === 'loans-status') { state.loansStatus = el.value; loansRefresh(); return; }
   if (el.dataset.chg === 'loans-sort') { state.loansSort = el.value; loansRefresh(); return; }
-  if (el.dataset.chg === 'broker') { brokerPick(); return; }
+  if (el.dataset.chg === 'broker') { brokerSync(); return; }
+  if (el.dataset.chg === 'broker-add') { brokerAdd(el); return; }
   if (el.dataset.chg === 'fee') { feeSync(); return; }
   if (el.dataset.chg === 'fin-on') { finOn(el); return; }
   if (el.dataset.chg === 'plan-on') { planOn(el); return; }

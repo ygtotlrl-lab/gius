@@ -1,0 +1,83 @@
+// app/broker.js — פאנל המתווך: ההלוואות שמשויכות אליו, והאחוז שלו בכל אחת — בנוסף לדמי ההתפשרות של ההלוואה עצמה
+import { readNum } from '../core/util.js';
+import { idEq } from '../core/sync.js';
+import { closeModal, esc, openModal, toast } from '../core/ui.js';
+import { MONTH_SHORT, MSG_BROKER_PCT, TTL_BROKER } from './constants.js';
+import { state } from './state.js';
+import { icon } from './icons.js';
+import { brokerRule, ils, lenderOf, loanBalance, loanBroker, loanTakenMonth, lookupById, lookupPut, sum, update, val } from './domain.js';
+
+function loanLab(l) { return lenderOf(l) + ' — ' + ils(loanBalance(l)); }
+function rowHTML(l) {
+  return '<div class="br-row" data-lid="' + esc(l.client_id) + '"><span class="br-n"><b>' + esc(lenderOf(l)) + '</b><small>קרן ' + esc(ils(loanBalance(l))) + (loanTakenMonth(l) ? '' : ' · חסר תאריך לקיחה, ולכן אינו נספר') + '</small></span>' +
+    '<label class="br-p"><input class="inp" data-bp inputmode="decimal" data-inp="broker" aria-label="אחוז למתווך — ' + esc(lenderOf(l)) + '" value="' + esc(+l.broker_pct || '') + '"><i>%</i></label>' +
+    '<b class="br-m" data-bm></b>' +
+    '<button type="button" class="ln-set-edit" data-act="broker-rm" aria-label="הסרת ההלוואה מהמתווך" title="הסרת ההלוואה מהמתווך">' + icon('close') + '</button></div>';
+}
+function rows() { return Array.prototype.slice.call(document.querySelectorAll('#br-rows .br-row')); }
+function loanOf(id) { return state.loans.filter(function (l) { return idEq(l.client_id, id); })[0]; }
+// הבורר — הלוואות שלא הוחזרו, בלי מתווך אחר ושאינן כבר בפאנל
+function addOpts() {
+  var bid = document.getElementById('br-id').value, on = rows().map(function (x) { return x.dataset.lid; });
+  return '<option value="">＋ שיוך הלוואה…</option>' + state.loans.filter(function (l) {
+    var b = loanBroker(l);
+    return loanBalance(l) > 0 && on.indexOf(String(l.client_id)) < 0 && (!b || idEq(b.client_id, bid));
+  }).sort(function (a, b) { return lenderOf(a).localeCompare(lenderOf(b), 'he') || loanBalance(b) - loanBalance(a); })
+    .map(function (l) { return '<option value="' + esc(l.client_id) + '">' + esc(loanLab(l)) + '</option>'; }).join('');
+}
+function brokerOpen(el) {
+  var b = lookupById(el.dataset.id);
+  if (!b) return;
+  var r = brokerRule(b), own = state.loans.filter(function (l) { return idEq(l.broker_client_id, b.client_id); });
+  openModal(TTL_BROKER + b.label,
+    '<input type="hidden" id="br-id" value="' + esc(b.client_id) + '">' +
+    '<div class="f2"><label class="fld"><span>מתי הוא מקבל</span><select class="inp" id="br-every" data-chg="broker"><option value="month">כל חודש</option><option value="year"' + (r.every === 'year' ? ' selected' : '') + '>פעם בשנה</option></select></label>' +
+      '<label class="fld" id="br-month-box"><span>בחודש</span><select class="inp" id="br-month"><option value="">חודש הלקיחה</option>' + MONTH_SHORT.map(function (m, i) {
+        return '<option value="' + (i + 1) + '"' + (r.month === i + 1 ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label></div>' +
+    '<div id="br-rows">' + own.sort(function (a, b) { return loanBalance(b) - loanBalance(a); }).map(rowHTML).join('') + '</div>' +
+    '<select class="inp" id="br-add" data-chg="broker-add" aria-label="שיוך הלוואה"></select>' +
+    '<div class="br-sum"><span id="br-sum-t"></span><b id="br-sum"></b></div>' +
+    '<div class="hint">האחוז שלו הוא בנוסף לדמי ההתפשרות של ההלוואה עצמה, ונשאר קבוע. כשהקרן משתנה — הסכום מתעדכן לבד, מהחודש הבא.</div>',
+    '<button class="btn ghost" data-act="modal-close">ביטול</button><button class="btn" data-act="broker-save" data-ksave>' + icon('save') + 'שמירה</button>', icon('user'));
+  document.getElementById('br-add').innerHTML = addOpts();
+  brokerSync();
+}
+function brokerSync() {
+  var ev = document.getElementById('br-every'); if (!ev) return;
+  var year = ev.value === 'year', tot = 0;
+  document.getElementById('br-month-box').hidden = !year;
+  rows().forEach(function (x) {
+    var a = Math.round(loanBalance(loanOf(x.dataset.lid)) * readNum(x.querySelector('[data-bp]'), 0) / 100 / (year ? 1 : 12));
+    tot += a; x.querySelector('[data-bm]').textContent = ils(a);
+  });
+  document.getElementById('br-sum-t').textContent = 'סה״כ למתווך ' + (year ? 'לשנה' : 'לחודש');
+  document.getElementById('br-sum').textContent = ils(tot);
+}
+function brokerAdd(el) {
+  var l = loanOf(el.value);
+  if (l) {
+    document.getElementById('br-rows').insertAdjacentHTML('beforeend', rowHTML(l));
+    rows().pop().querySelector('[data-bp]').focus();
+  }
+  el.innerHTML = addOpts(); brokerSync();
+}
+function brokerRm(el) {
+  el.closest('.br-row').remove();
+  document.getElementById('br-add').innerHTML = addOpts(); brokerSync();
+}
+function brokerSave() {
+  var id = document.getElementById('br-id').value, b = lookupById(id), on = {}, bad = false;
+  rows().forEach(function (x) { var p = readNum(x.querySelector('[data-bp]'), 0); on[x.dataset.lid] = p; if (!(p > 0)) bad = true; });
+  if (bad) { toast(MSG_BROKER_PCT, null, 'warn'); return; }
+  var year = val('br-every') === 'year', fee = { every: year ? 'year' : 'month', month: year ? +val('br-month') || null : null }, r = brokerRule(b);
+  if (fee.every !== r.every || (fee.month || 0) !== r.month) lookupPut(Object.assign({}, b, { fee: fee, updated_at: Date.now() }));
+  state.loans.slice().forEach(function (l) {
+    var mine = idEq(l.broker_client_id, id), p = on[l.client_id];
+    if (p > 0 && (!mine || +l.broker_pct !== p)) update('g_loans', l.client_id, { broker_client_id: id, broker_pct: p });
+    else if (mine && !p) update('g_loans', l.client_id, { broker_client_id: null, broker_pct: null });
+  });
+  closeModal();
+  return b;
+}
+
+export { brokerAdd, brokerOpen, brokerRm, brokerSave, brokerSync };
