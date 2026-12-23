@@ -362,9 +362,10 @@ function loansBodyHTML() {
   } else if (state.loansSort) {
     h += '<div class="ln-pblock">' + list.map(function (l) { return loanRowHTML(l, cur, true); }).join('') + '</div>';
   } else {
-    // הלוואות עם מתווך — בראש הרשימה, מקובצות תחתיו: הסיכום שלו, ומתחתיו המלווים שלו; והשאר — לפי האות
+    // לפי האות; והלוואות עם מתווך — בסוף הרשימה, מקובצות תחתיו: הסיכום שלו, ומתחתיו המלווים שלו
     var by = {}, free = [];
     list.forEach(function (l) { var b = loanBroker(l); if (b) (by[b.client_id] = by[b.client_id] || []).push(l); else free.push(l); });
+    h += peopleHTML(free, cur, true);
     lookupRows(LK_BROKER).forEach(function (b) {
       var own = by[b.client_id] || [];
       if (!own.length && (state.loansQ || state.loansStatus)) return;
@@ -373,7 +374,6 @@ function loansBodyHTML() {
         '<button type="button" class="ln-br-mg" data-act="broker-open" data-id="' + esc(b.client_id) + '">' + icon('settings') + 'ניהול</button></div>' +
         (own.length ? personSumHTML(own, cur, true) + brokerPayHTML(own, cur) + '<div class="ln-br-in">' + peopleHTML(own, cur, false) + '</div>' : '<div class="ln-br-in">' + emptyHint('אין עדיין הלוואות משויכות — מוסיפים ב«ניהול»') + '</div>') + '</section>';
     });
-    h += peopleHTML(free, cur, true);
   }
   // בלי שורת סה״כ בתחתית — החוב כבר בעיגול «החוב הכללי» בראש המסך
   return h;
