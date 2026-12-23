@@ -540,6 +540,7 @@ create table if not exists public.g_loans (
   broker_client_id text,
   broker_pct numeric,
   broker_via jsonb,
+  fee_base jsonb,
   constraint g_loans_pkey PRIMARY KEY (client_id),
   constraint g_loans_check_count_check CHECK (((check_count IS NULL) OR (check_count > 0))),
   constraint g_loans_first_check_month_check CHECK (((first_check_month IS NULL) OR (first_check_month ~ '^\d{4}-\d{2}$'::text))),
@@ -553,6 +554,7 @@ create table if not exists public.g_loans (
   constraint g_loans_settle_pct_check CHECK (((settle_pct IS NULL) OR (settle_pct > (0)::numeric))),
   constraint g_loans_broker_pct_check CHECK (((broker_pct IS NULL) OR (broker_pct > (0)::numeric))),
   constraint g_loans_broker_via_check CHECK (((broker_via IS NULL) OR (jsonb_typeof(broker_via) = 'object'::text))),
+  constraint g_loans_fee_base_check CHECK (((fee_base IS NULL) OR (jsonb_typeof(fee_base) = 'array'::text))),
   constraint g_loans_settle_every_check CHECK (((settle_every IS NULL) OR (settle_every = ANY (ARRAY['month'::text, 'year'::text])))),
   constraint g_loans_settle_month_check CHECK (((settle_month IS NULL) OR ((settle_month >= 1) AND (settle_month <= 12)))),
   constraint g_loans_settle_steps_check CHECK (((settle_steps IS NULL) OR (jsonb_typeof(settle_steps) = 'array'::text))),
@@ -575,6 +577,7 @@ create table if not exists public.g_loan_moves (
   updated_at bigint not null,
   deleted_by text,
   move_date date,
+  fee_now boolean,
   constraint g_loan_moves_pkey PRIMARY KEY (client_id),
   constraint g_loan_moves_loan_fk FOREIGN KEY (loan_client_id) REFERENCES g_loans(client_id) ON DELETE RESTRICT,
   constraint g_loan_moves_amount_check CHECK ((amount > (0)::numeric))

@@ -13,7 +13,7 @@ function lenderFee(l) {
   var r = feeRule(l);
   if (loanIsChecks(l) || !feeOn(r)) return null;
   var x = feeRate(r, loanCurMonth()), year = r.every === 'year';
-  return { year: year, v: Math.round(x.p > 0 ? loanBalance(l) * x.p / 100 / (year ? 1 : 12) : x.a) };
+  return { year: year, v: Math.round(loanBalance(l) * x / 100 / (year ? 1 : 12)) };
 }
 // למי עוברים דמי ההתפשרות של המלווה — ישירות אליו, דרך המתווך, או חלק ישירות והשאר דרך המתווך
 function viaHTML(l) {

@@ -1,31 +1,23 @@
-// app/fees.js — דמי התפשרות של ההלוואה: שדות הכלל שבטופס
-// הכלל — סכום, או אחוז מהקרן שנותרה (לשנה שלמה, ומתחלק ל-12); כל חודש, או פעם בשנה בחודש קבוע; ושינויים, כל אחד מחודש מסוים.
+// app/fees.js — דמי התפשרות של ההלוואה: שדות הכלל שבטופס, והשאלה ממתי שינוי בקרן משפיע עליהם
+// הכלל — אחוז מהקרן שנותרה (לשנה שלמה, ומתחלק ל-12); כל חודש, או פעם בשנה בחודש קבוע; ושינויים, כל אחד מחודש מסוים.
 import { readNum } from '../core/util.js';
-import { esc, toast } from '../core/ui.js';
-import { MONTH_SHORT, MSG_FEE_AMT, MSG_FEE_PCT, MSG_FEE_STEP } from './constants.js';
+import { runSave } from '../core/sync.js';
+import { closeModal, esc, openModal, toast } from '../core/ui.js';
+import { MONTH_SHORT, MSG_FEE_PCT, MSG_FEE_STEP, MSG_SAVED_OK, TTL_FEE_WHEN } from './constants.js';
 import { icon } from './icons.js';
-import { ils, val } from './domain.js';
+import { ils, monthLabel, shiftMonth, val } from './domain.js';
 
-function box() { return document.getElementById('fee-box'); }
-function isPct() { return val('fee-mode') === 'pct'; }
 function isYear() { return val('fee-every') === 'year'; }
-function valInp(id, pct, v, attrs) {
-  return '<input class="inp" ' + (id ? 'id="' + id + '" ' : '') + (attrs || '') + (pct ? '' : ' data-amt') + ' inputmode="decimal" data-inp="fee" value="' + esc(v || '') + '">';
-}
-function valLabel(pct, year) { return pct ? 'אחוז *' : year ? 'סכום לשנה *' : 'סכום לחודש *'; }
-function stepHTML(s, pct) {
+function stepHTML(s) {
   return '<div class="fee-step"><input class="inp" type="month" data-fm aria-label="מחודש" value="' + esc(s && s.m || '') + '">' +
-    '<span class="fee-v">' + valInp('', pct, s && (pct ? s.p : s.a), 'data-fv aria-label="' + (pct ? 'אחוז' : 'סכום') + ' חדש" placeholder="' + (pct ? 'אחוז' : 'סכום') + '"') + '</span>' +
+    '<input class="inp" data-fv inputmode="decimal" aria-label="אחוז חדש" placeholder="אחוז" value="' + esc(s && s.p || '') + '">' +
     '<button type="button" class="ln-set-edit" data-act="fee-step-rm" aria-label="הסרת השינוי" title="הסרת השינוי">' + icon('close') + '</button></div>';
 }
 // r — הכלל (`feeRule`); בתחתיתו — «מספר תשלומים»
 function feeFieldsHTML(r) {
-  var pct = r.p > 0 || r.steps.some(function (s) { return +s.p > 0; }), year = r.every === 'year';
-  var mode = function (k, t, s) { return '<button type="button" role="radio" aria-checked="' + (pct === (k === 'pct')) + '" class="' + (pct === (k === 'pct') ? 'on' : '') + '" data-act="fee-mode" data-v="' + k + '"><i class="ln-radio" aria-hidden="true"></i><span>' + t + '</span><small>' + s + '</small></button>'; };
-  return '<div id="fee-box"><input type="hidden" id="fee-mode" value="' + (pct ? 'pct' : 'amt') + '">' +
-    '<div class="ln-choice ln-seg" role="radiogroup" aria-label="סכום או אחוז">' + mode('amt', 'סכום קבוע', 'אותו סכום בכל תשלום') + mode('pct', 'אחוז מהקרן', 'משתנה עם הקרן שנותרה') + '</div>' +
-    '<div class="fee-row">' +
-      '<label class="fld"><span id="fee-lab">' + valLabel(pct, year) + '</span><span id="fee-val" class="fee-v">' + valInp('fee-a', pct, pct ? r.p : r.a) + '</span></label>' +
+  var year = r.every === 'year';
+  return '<div id="fee-box"><div class="fee-row">' +
+      '<label class="fld"><span>אחוז מהקרן *</span><input class="inp" id="fee-p" inputmode="decimal" data-inp="fee" value="' + esc(r.p || '') + '"></label>' +
       '<label class="fld"><span>מתי</span><select class="inp" id="fee-every" data-chg="fee"><option value="month">כל חודש</option><option value="year"' + (year ? ' selected' : '') + '>פעם בשנה</option></select></label>' +
       '<label class="fld" id="fee-month-box"' + (year ? '' : ' hidden') + '><span>בחודש</span><select class="inp" id="fee-month"><option value="">חודש הלקיחה</option>' + MONTH_SHORT.map(function (m, i) {
         return '<option value="' + (i + 1) + '"' + (r.month === i + 1 ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label>' +
@@ -33,49 +25,51 @@ function feeFieldsHTML(r) {
         '<input class="inp" id="o-set-n" inputmode="numeric" placeholder="ללא הגבלה" value="' + esc(r.cap || '') + '"' + (r.cap ? '' : ' readonly') + '>' +
         '<button type="button" class="ln-set-edit" data-act="set-count" aria-label="קביעת מספר תשלומים" title="קביעת מספר תשלומים">' + icon('edit') + '</button></div></div>' +
     '</div>' +
-    '<div id="fee-steps">' + r.steps.map(function (s) { return stepHTML(s, pct); }).join('') + '</div>' +
+    '<div id="fee-steps">' + r.steps.map(stepHTML).join('') + '</div>' +
     '<button type="button" class="btn sm soft" data-act="fee-step-add">' + icon('plus') + 'שינוי מחודש מסוים</button></div>';
 }
-function feeMode(el) {
-  var h = document.getElementById('fee-mode'); if (!h || h.value === el.dataset.v) return;
-  h.value = el.dataset.v;
-  el.parentNode.querySelectorAll('button').forEach(function (b) { var on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  // סכום ואחוז אינם מתורגמים זה לזה — השדות מתרוקנים
-  document.getElementById('fee-val').innerHTML = valInp('fee-a', isPct(), '');
-  document.getElementById('fee-steps').innerHTML = feeStepsRaw().map(function (s) { return stepHTML({ m: s.m }, isPct()); }).join('');
-  feeSync();
-}
 function feeSync() {
-  var lab = document.getElementById('fee-lab'); if (!lab) return;
-  lab.textContent = valLabel(isPct(), isYear());
-  document.getElementById('fee-month-box').hidden = !isYear();
-  // מה יוצא מהאחוז היום — לפי סכום ההלוואה שבטופס
-  var out = document.getElementById('fee-calc'), amt = document.getElementById('o-amount');
-  if (!out || !amt) return;
-  var a = readNum(amt, 0), p = isPct() ? readNum(document.getElementById('fee-a'), 0) : 0;
-  out.textContent = a > 0 && p > 0 ? p + '% מהקרן הם ' + ils(a * p / 100) + ' לשנה' + (isYear() ? ', בתשלום אחד' : ' — ' + ils(a * p / 100 / 12) + ' בכל חודש') + '. ' : '';
-}
-function feeStepsRaw() {
-  var b = box(); if (!b) return [];
-  return Array.prototype.map.call(b.querySelectorAll('.fee-step'), function (x) {
-    var i = x.querySelector('[data-fv]');
-    return { m: x.querySelector('[data-fm]').value, v: i.value.trim() ? readNum(i, 0) : NaN };
-  });
+  var box = document.getElementById('fee-month-box'); if (!box) return;
+  box.hidden = !isYear();
+  // מה יוצא מהאחוז — לפי סכום ההלוואה שבטופס
+  var out = document.getElementById('fee-calc'), a = readNum(document.getElementById('o-amount'), 0), p = readNum(document.getElementById('fee-p'), 0);
+  if (out) out.textContent = a > 0 && p > 0 ? p + '% מהקרן הם ' + ils(a * p / 100) + ' לשנה' + (isYear() ? ', בתשלום אחד' : ' — ' + ils(a * p / 100 / 12) + ' בכל חודש') + '. ' : '';
 }
 function feeStepAdd() {
   var s = document.getElementById('fee-steps'); if (!s) return;
-  s.insertAdjacentHTML('beforeend', stepHTML(null, isPct()));
+  s.insertAdjacentHTML('beforeend', stepHTML(null));
   s.lastElementChild.querySelector('[data-fm]').focus();
 }
 function feeStepRm(el) { el.closest('.fee-step').remove(); }
-// מה שבטופס — {a, p, every, month, steps}, או null והודעה; שינוי ב-0 — הפסקה מאותו חודש
+// מה שבטופס — {p, every, month, steps}, או null והודעה; שינוי ב-0 — הפסקה מאותו חודש
 function feeRead() {
-  var pct = isPct(), v = readNum(document.getElementById('fee-a'), 0), raw = feeStepsRaw();
-  if (!(v > 0)) { toast(pct ? MSG_FEE_PCT : MSG_FEE_AMT, null, 'warn'); return null; }
-  if (raw.some(function (s) { return !/^\d{4}-\d{2}$/.test(s.m) || !(s.v >= 0); })) { toast(MSG_FEE_STEP, null, 'warn'); return null; }
-  raw.sort(function (x, y) { return x.m < y.m ? -1 : x.m > y.m ? 1 : 0; });
-  return { a: pct ? null : v, p: pct ? v : null, every: isYear() ? 'year' : 'month', month: isYear() ? +val('fee-month') || null : null,
-           steps: raw.length ? raw.map(function (s) { return pct ? { m: s.m, p: s.v } : { m: s.m, a: s.v }; }) : null };
+  var p = readNum(document.getElementById('fee-p'), 0);
+  var steps = Array.prototype.map.call(document.querySelectorAll('#fee-steps .fee-step'), function (x) {
+    var i = x.querySelector('[data-fv]');
+    return { m: x.querySelector('[data-fm]').value, p: i.value.trim() ? readNum(i, 0) : NaN };
+  });
+  if (!(p > 0)) { toast(MSG_FEE_PCT, null, 'warn'); return null; }
+  if (steps.some(function (s) { return !/^\d{4}-\d{2}$/.test(s.m) || !(s.p >= 0); })) { toast(MSG_FEE_STEP, null, 'warn'); return null; }
+  steps.sort(function (x, y) { return x.m < y.m ? -1 : x.m > y.m ? 1 : 0; });
+  return { p: p, every: isYear() ? 'year' : 'month', month: isYear() ? +val('fee-month') || null : null, steps: steps.length ? steps : null };
 }
 
-export { feeFieldsHTML, feeMode, feeRead, feeStepAdd, feeStepRm, feeSync };
+// הקרן משתנה — ממתי זה משפיע על דמי ההתפשרות: כבר מהחודש m, או רק מהחודש שאחריו. סגירה בלי בחירה — אינה שומרת
+var _when = null;
+function feeWhen(m, txt, save) {
+  _when = save;
+  // השדה משחרר את המיקוד — שורת ההוספה מצוירת מחדש רק כשלא מקלידים בה, והסכום שנשמר היה נשאר בה
+  if (document.activeElement) document.activeElement.blur();
+  var opt = function (v, t, s) { return '<button type="button" data-act="fee-when" data-v="' + v + '"><span>' + esc(t) + '</span><small>' + esc(s) + '</small></button>'; };
+  openModal(TTL_FEE_WHEN, '<p class="fee-when-t">' + esc(txt) + ' ממתי לחשב לפי הקרן החדשה?</p><div class="ln-choice fee-when">' +
+    opt('now', 'כבר מהחודש', 'דמי ההתפשרות של ' + monthLabel(m) + ' — לפי הקרן החדשה') +
+    opt('next', 'רק מהחודש הבא', 'מ' + monthLabel(shiftMonth(m, 1)) + ', והחודש הזה נשאר כמו שהוא') + '</div>',
+    '<button class="btn ghost" data-act="modal-close">ביטול</button>', icon('coins'));
+}
+function feeWhenPick(el) {
+  var f = _when, v = el.dataset.v;
+  _when = null; closeModal();
+  if (f) return runSave(function () { return f(v); }, MSG_SAVED_OK);
+}
+
+export { feeFieldsHTML, feeRead, feeStepAdd, feeStepRm, feeSync, feeWhen, feeWhenPick };

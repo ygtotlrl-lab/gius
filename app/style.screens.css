@@ -783,7 +783,7 @@ button.ln-dot{background:none;border:0;padding:0;font:inherit;color:inherit;curs
 .ln-psum.br{grid-template-columns:repeat(3,1fr);padding:var(--sp-4) var(--sp-5)} .ln-psum.br>span{text-align:center} .ln-psum.br b{font-size:var(--fs-3)}
 /* דמי התפשרות — שדות הכלל (`app/fees.js`), ומתווך: מסגרת אחת ובה הסיכום שלו והמלווים שלו */
 .fee-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 var(--sp-4)}
-.fee-v{display:block}
+.fee-when-t{margin:0 0 var(--sp-5)} .ln-choice.fee-when{grid-template-columns:1fr} .ln-choice.fee-when button{grid-template-columns:1fr;gap:var(--sp-1);padding:var(--sp-5)} .ln-choice.fee-when button small{grid-column:1;font-size:var(--fs-2)}
 .fee-step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:var(--sp-3);align-items:center;margin-bottom:var(--sp-3)}
 .fee-step .inp{min-width:0;width:100%;box-sizing:border-box}
 .ln-broker{border:2px solid var(--brand-fill);border-radius:var(--r-6);overflow:hidden;margin:var(--sp-6) 0}

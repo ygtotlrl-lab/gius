@@ -28,7 +28,7 @@ import { formPlan, planShare, savePlan, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
 import { brokerAdd, brokerOpen, brokerRm, brokerSave, brokerSync } from './broker.js';
-import { feeMode, feeStepAdd, feeStepRm, feeSync } from './fees.js';
+import { feeStepAdd, feeStepRm, feeSync, feeWhenPick } from './fees.js';
 import { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
 import { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtMethodPick, shtOpen, shtRefresh,
          shtStatusPick, shtStep, shtGiveHTML, viewShtarot } from './screens/shtarot.js';
@@ -455,7 +455,7 @@ var DOM_ACTIONS = {
   'ck-mode': ckMode,
   'fin-mode': finMode,
   'set-count': setCount,
-  'fee-mode': feeMode,
+  'fee-when': feeWhenPick,
   'broker-open': brokerOpen,
   'broker-rm': brokerRm,
   'broker-save': function () { return runSave(brokerSave, MSG_SAVED_OK); },

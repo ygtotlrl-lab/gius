@@ -248,38 +248,44 @@ function loanPaidBy(l, mk, fc) {
   return t > 0 ? Math.min(a, g * a / t) : g;
 }
 function loanInterestBy(l, mk) { return Math.max(0, loanPaidGross(l, mk) - loanPaidBy(l, mk)); }
-// דמי התפשרות — הכלל: סכום (`a`), או אחוז (`p`, לשנה שלמה) מהקרן שנותרה; כל חודש, או פעם בשנה (`every`) — בחודש שנקבע, ובלעדיו בחודש הלקיחה;
-// שינויים (`steps` — [{m, a|p}]): מחודש m ואילך; ובמספר תשלומים (`cap`) — עד שנגמרו. של ההלוואה — בעמודות `settle_*`, ושל המתווך — האחוז ב-`broker_pct` שבהלוואה, והמועד ב-`fee` שבשורת הרשימה.
+// דמי התפשרות — הכלל: אחוז (`p`, לשנה שלמה) מהקרן שנותרה; כל חודש, או פעם בשנה (`every`) — בחודש שנקבע, ובלעדיו בחודש הלקיחה;
+// שינויים (`steps` — [{m, p}]): מחודש m ואילך; ובמספר תשלומים (`cap`) — עד שנגמרו. של ההלוואה — בעמודות `settle_*`, ושל המתווך — האחוז ב-`broker_pct` שבהלוואה, והמועד ב-`fee` שבשורת הרשימה.
 function feeRule(l) {
-  return { a: +l.settle_amount || 0, p: +l.settle_pct || 0, every: l.settle_every || 'month', month: +l.settle_month || 0,
+  return { p: +l.settle_pct || 0, every: l.settle_every || 'month', month: +l.settle_month || 0,
            steps: Array.isArray(l.settle_steps) ? l.settle_steps : [], cap: +l.settle_count || 0 };
 }
 function brokerRule(b) {
   var f = b && b.fee || {};
-  return { a: 0, p: 0, every: f.every || 'month', month: +f.month || 0, steps: [], cap: 0 };
+  return { p: 0, every: f.every || 'month', month: +f.month || 0, steps: [], cap: 0 };
 }
-function feeOn(r) { return r.a > 0 || r.p > 0; }
+function feeOn(r) { return r.p > 0; }
 // התעריף שחל בחודש — השינוי האחרון שחודשו הגיע, ובלעדיו הבסיס
 function feeRate(r, m) {
   var s = null;
   r.steps.forEach(function (x) { if (x && x.m && x.m <= m && (!s || x.m >= s.m)) s = x; });
-  return s ? { a: +s.a || 0, p: +s.p || 0 } : { a: r.a, p: r.p };
+  return s ? +s.p || 0 : r.p;
 }
-// סך הדמים עד סוף חודש mk — מחודש הלקיחה, כל עוד הקרן לא הוחזרה; הקרן נמדדת בסוף החודש הקודם, ולכן החזר משפיע מהחודש הבא.
+// הקרן שלפיה מחושבים דמי החודש — כמו בסוף החודש הקודם, אלא אם נבחר בשמירה «כבר מהחודש»: החזר — `fee_now` שעל התנועה;
+// ושינוי בסכום ההלוואה — `fee_base`: [{m, d}], ההפרש d חל מחודש m, ולפניו הקרן הקודמת — כך שמה שעבר אינו משתנה.
+function feeBal(l, m) {
+  var a = +l.amount || 0, t = loanTotal(l);
+  var base = a - sum((Array.isArray(l.fee_base) ? l.fee_base : []).filter(function (x) { return x.m > m; }), function (x) { return +x.d || 0; });
+  var paid = (m === loanTakenMonth(l) ? 0 : loanPaidGross(l, shiftMonth(m, -1))) +
+    sum(loanMovesOf(l.client_id).filter(function (mv) { return mv.fee_now && loanMoveMonth(mv) === m; }), function (mv) { return mv.amount; });
+  return Math.max(0, base - (t > 0 ? Math.min(a, paid * a / t) : paid));
+}
+// להלוואה יש דמי התפשרות — של המלווה או של המתווך
+function loanHasFee(l) { return (!loanIsChecks(l) && feeOn(feeRule(l))) || (!!loanBroker(l) && +l.broker_pct > 0); }
+// סך הדמים עד סוף חודש mk — מחודש הלקיחה, בכל חודש שיש בו קרן.
 // הוצאה, כמו היתר העסקה: אינם בחוב, בהלוואות ובנטו. נגזרים ואינם נשמרים.
 function feeBy(l, r, mk) {
-  var t = loanTakenMonth(l), n = 0, tot = 0, m = t, due = r.month || +t.slice(5, 7);
+  var t = loanTakenMonth(l), n = 0, guard = 0, tot = 0, m = t, due = r.month || +t.slice(5, 7);
   if (!feeOn(r) || !t || mk < t) return 0;
-  while (m <= mk && n < 600) {
-    var bal = m === t ? +l.amount || 0 : loanBalance(l, shiftMonth(m, -1));
-    if (bal <= 0) break;
-    if (r.every !== 'year' || +m.slice(5, 7) === due) {
-      if (r.cap && n >= r.cap) break;
-      var x = feeRate(r, m);
-      tot += Math.round(x.p > 0 ? bal * x.p / 100 / (r.every === 'year' ? 1 : 12) : x.a);
-      n++;
-    }
-    m = shiftMonth(m, 1);
+  while (m <= mk && guard < 600) {
+    if (r.cap && n >= r.cap) break;
+    var bal = r.every !== 'year' || +m.slice(5, 7) === due ? feeBal(l, m) : 0;
+    if (bal > 0) { tot += Math.round(bal * feeRate(r, m) / 100 / (r.every === 'year' ? 1 : 12)); n++; }
+    m = shiftMonth(m, 1); guard++;
   }
   return tot;
 }
@@ -295,7 +301,7 @@ function loanViaMonth(l, mk) {
   var prev = shiftMonth(mk, -1), r = feeRule(l);
   if (!loanBroker(l) || !l.broker_via || loanIsChecks(l)) return 0;
   var fee = feeBy(l, r, mk) - feeBy(l, r, prev);
-  return fee > 0 ? Math.max(0, fee - loanDirect(l, loanTakenMonth(l) === mk ? +l.amount || 0 : loanBalance(l, prev))) : 0;
+  return fee > 0 ? Math.max(0, fee - loanDirect(l, feeBal(l, mk))) : 0;
 }
 // דמי ההתפשרות של ההלוואה — למלווה (בהסדר או תאריך) ולמתווך (בכל הלוואה שלו)
 function loanSettleBy(l, mk) { return (loanIsChecks(l) ? 0 : feeBy(l, feeRule(l), mk)) + loanBrokerBy(l, mk); }
@@ -933,7 +939,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { loanDirect, loanViaMonth, lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
+export { feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
          $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,

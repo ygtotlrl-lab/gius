@@ -7,9 +7,9 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
          TTL_MOVE_EDIT } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { feeFieldsHTML, feeRead, feeSync } from '../fees.js';
+import { feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
-import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
+import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
          monthKeyOf, monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, sum, update, val } from '../domain.js';
 
 // תאריך מלא, או חודש בלבד כשהיום אינו ידוע.
@@ -255,11 +255,10 @@ function viewLoans() {
 
 // פרטי ההלוואה, שורה אחרי שורה — לפי מה שמולא בה
 // הכלל במילים — התעריף שחל החודש, ובאחוז גם כמה יוצא היום; ואחריו השינויים שעוד לא הגיעו
-function rateTxt(x, r) { return x.p > 0 ? x.p + '%' : ils(x.a) + (r.every === 'year' ? ' פעם בשנה' : ' לחודש'); }
 function feeTxt(r, l) {
-  var cur = curMonth(), x = feeRate(r, cur), bal = l ? loanBalance(l, shiftMonth(cur, -1)) : 0;
-  return rateTxt(x, r) + (x.p > 0 && bal > 0 ? ' — ' + ils(bal * x.p / 100 / (r.every === 'year' ? 1 : 12)) + (r.every === 'year' ? ' פעם בשנה' : ' לחודש') : '') +
-    r.steps.filter(function (s) { return s.m > cur; }).map(function (s) { return ', ומ־' + mmYYYY(s.m) + ' ' + rateTxt({ a: +s.a || 0, p: +s.p || 0 }, r); }).join('');
+  var cur = curMonth(), x = feeRate(r, cur), bal = l ? feeBal(l, cur) : 0;
+  return x + '%' + (x > 0 && bal > 0 ? ' — ' + ils(bal * x / 100 / (r.every === 'year' ? 1 : 12)) + (r.every === 'year' ? ' פעם בשנה' : ' לחודש') : '') +
+    r.steps.filter(function (s) { return s.m > cur; }).map(function (s) { return ', ומ־' + mmYYYY(s.m) + ' ' + (+s.p || 0) + '%'; }).join('');
 }
 function loanLines(l, withName) {
   var cur = curMonth(), out = [], when = loanWhen(l, 'taken');
@@ -283,7 +282,7 @@ function loanLines(l, withName) {
   var r = feeRule(l), br = loanBroker(l);
   if (l.kind === 'long' && feeOn(r)) out.push('דמי התפשרות: ' + feeTxt(r, l) + (r.cap ? ', ' + r.cap + ' תשלומים' : ''));
   if (br) out.push('מתווך: ' + (withName ? br.label + ' — ' : '') + (+l.broker_pct > 0 ? feeTxt(loanBrokerRule(l), l) : 'עוד לא נקבע אחוז'));
-  if (br && l.broker_via && l.kind === 'long' && feeOn(r)) out.push('דרך המתווך: ' + (l.broker_via.k === 'all' ? 'כל דמי ההתפשרות' : ils(loanDirect(l, loanBalance(l, shiftMonth(cur, -1)))) + ' ישירות למלווה, והשאר למתווך'));
+  if (br && l.broker_via && l.kind === 'long' && feeOn(r)) out.push('דרך המתווך: ' + (l.broker_via.k === 'all' ? 'כל דמי ההתפשרות' : ils(loanDirect(l, feeBal(l, cur))) + ' ישירות למלווה, והשאר למתווך'));
   if (l.kind === 'long') { var mv = sum(movesOf(l.client_id), function (m) { return m.amount; }); if (mv) out.push('הוחזר: ' + ils(mv)); }
   if (l.note) out.push('הערה: ' + l.note);
   return out;
@@ -408,15 +407,25 @@ function formLoanMove(m) {
 function saveLoanMove(id) {
   var amount = readNum($('#lm-e-amt'), 0);
   if (!amount) { toast(MSG_NEED_MOVE_AMOUNT, null, 'warn'); return; }
-  return update('g_loan_moves', id, { amount: amount, move_date: nullable(val('lm-e-date')), note: nullable(val('lm-e-note')) });
+  var m = state.loanMoves.filter(function (x) { return x.client_id === id; })[0] || {};
+  var p = { amount: amount, move_date: nullable(val('lm-e-date')), note: nullable(val('lm-e-note')) };
+  var save = function () { return update('g_loan_moves', id, p); };
+  if (+m.amount === amount && (m.move_date || null) === p.move_date) return save();
+  return moveWhen(m.loan_client_id, p, save);
+}
+// החזר בהלוואה שיש לה דמי התפשרות — שואלים ממתי הוא משפיע עליהם; והשאר נשמר מיד
+function moveWhen(lid, p, save) {
+  var l = state.loans.filter(function (x) { return x.client_id === lid; })[0];
+  if (!l || !p.move_date || loanIsChecks(l) || !loanHasFee(l)) return save();
+  feeWhen(monthKeyOf(p.move_date), 'החזר של ' + ils(p.amount) + ' מקטין את הקרן.', function (w) { p.fee_now = w === 'now'; return save(); });
 }
 
 // תנועה — סכום (חובה, לא אפס; שלילי מגדיל את היתרה), תאריך (ברירת המחדל — היום) והערה.
 function addLoanMove(id) {
   var amount = readNum($('#lm-amt'), 0);
   if (!amount) { toast(MSG_NEED_MOVE_AMOUNT, null, 'warn'); return; }
-  return insert('g_loan_moves', { loan_client_id: id, amount: amount, move_date: nullable(val('lm-date')),
-                                  note: nullable(val('lm-note')), sort: nextSort(movesOf(id)) });
+  var p = { loan_client_id: id, amount: amount, move_date: nullable(val('lm-date')), note: nullable(val('lm-note')), sort: nextSort(movesOf(id)) };
+  return moveWhen(id, p, function () { return insert('g_loan_moves', p); });
 }
 
 // ── טופס ההלוואה ──
@@ -509,7 +518,7 @@ function loanWinHTML(l) {
         '<div class="ln-fin-note" id="o-int-note"><b>היתר עסקה</b><span id="o-int-sum">ממלאים אחד מהשניים — אחוז או סכום להחזר. ההפרש מעל הקרן הוא עלות המימון, ואינו חוב.</span></div></div>' +
       '<div class="ln-fin" id="o-fin-set"' + (fin === 'set' ? '' : ' hidden') + '>' +
         feeFieldsHTML(l ? feeRule(l) : feeRule({})) +
-        '<div class="ln-fin-note"><b>דמי התפשרות</b><span><span id="fee-calc"></span>משולמים מחודש הלקיחה ועד שהקרן מוחזרת, או עד מספר התשלומים; ובאחוז — לפי הקרן שנותרה, והחזר משפיע מהחודש הבא. זו עלות המימון, ואינה חוב.</span></div></div>' +
+        '<div class="ln-fin-note"><b>דמי התפשרות</b><span><span id="fee-calc"></span>משולמים מחודש הלקיחה ועד שהקרן מוחזרת, או עד מספר התשלומים; לפי הקרן שנותרה, ובכל שינוי בקרן בוחרים ממתי הוא משפיע. זו עלות המימון, ואינה חוב.</span></div></div>' +
     '</div></div>';
   var p2 = '<section class="ln-p2a"><h3>פרטי ההחזר</h3>' +
     '<p class="ln-lead" id="o-kind-hint"' + (kind ? ' hidden' : '') + '>בוחרים את סוג ההחזר בפרטי ההלוואה.</p>' + ck + lg + '</section>';
@@ -795,7 +804,8 @@ function loanViaPick(el) {
   if (nod && pon.checked) { pon.checked = false; planOn(pon); }
   $('#o-due-box').hidden = nod || pon.checked;
 }
-function saveLoan(id) {
+// when — ממתי שינוי בסכום הקרן משפיע על דמי ההתפשרות (`feeWhen`); בלעדיו שואלים, ורק בהלוואה שיש לה דמים
+function saveLoan(id, when) {
   var donorId = nullable(comboValue('o-donor')), dn = donorId ? donorById(donorId) : null, q = $('#o-donor [data-combo-q]');
   var lender = dn ? dn.name : (q ? q.value.trim() : ''), amount = readNum($('#o-amount'), 0), kind = val('o-kind') || null;
   var td = nullable(val('o-taken')), tm = td ? null : nullable(val('o-taken-m')), status = nullable(val('o-status'));
@@ -823,7 +833,7 @@ function saveLoan(id) {
   } else {
     row.check_count = null; row.check_amount = null; row.check_amounts = null; row.first_check_month = null;
   }
-  row.repay_total = null; row.settle_amount = null; row.settle_count = null;
+  row.repay_total = null; row.settle_count = null;
   row.settle_pct = null; row.settle_every = null; row.settle_month = null; row.settle_steps = null; row.repay_via = null; row.pay_plan = null;
   if (kind === 'long') {
     var via = val('o-via');
@@ -848,9 +858,14 @@ function saveLoan(id) {
     if (fin === 'set') {
       var fee = feeRead(), sn = $('#o-set-n') && !$('#o-set-n').readOnly ? readNum($('#o-set-n'), 0) : 0;
       if (!fee) return;
-      row.settle_amount = fee.a; row.settle_pct = fee.p; row.settle_every = fee.every; row.settle_month = fee.month; row.settle_steps = fee.steps;
+      row.settle_pct = fee.p; row.settle_every = fee.every; row.settle_month = fee.month; row.settle_steps = fee.steps;
       row.settle_count = sn > 0 ? Math.round(sn) : null;
     }
+  }
+  var d = was ? amount - (+was.amount || 0) : 0, now = loanCurMonth();
+  if (d && loanHasFee(was) && loanHasFee(Object.assign({}, was, row)) && loanTakenMonth(row) <= now) {
+    if (!when) { feeWhen(now, 'סכום הקרן משתנה מ־' + ils(was.amount) + ' ל־' + ils(amount) + '.', function (w) { return saveLoan(id, w); }); return; }
+    row.fee_base = (Array.isArray(was.fee_base) ? was.fee_base : []).concat([{ m: when === 'now' ? now : shiftMonth(now, 1), d: d }]);
   }
   // «שמירה» סוגרת את החלון — בעריכה ובהלוואה חדשה (התנועות — בפתיחה הבאה)
   return (id ? update('g_loans', id, row) : insert('g_loans', row)).then(function (r) { state.loansOpen = null; return r; });

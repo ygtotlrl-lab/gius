@@ -123,9 +123,8 @@ var MSG_CK_FIRST = 'נא לבחור את חודש התשלום הראשון';
 var MSG_LOAN_KIND = 'נא לבחור את סוג ההחזר';
 var MSG_LOAN_TAKEN = 'נא לבחור תאריך לקיחה — תאריך מלא או חודש';
 var MSG_LOAN_STATUS = 'נא לבחור סטטוס';
-var MSG_FEE_AMT = 'נא להזין סכום לדמי ההתפשרות';
 var MSG_FEE_PCT = 'נא להזין אחוז';
-var MSG_FEE_STEP = 'לכל שינוי — נא לבחור חודש ולהזין סכום או אחוז';
+var MSG_FEE_STEP = 'לכל שינוי — נא לבחור חודש ולהזין אחוז';
 // ממה מורכב התשלום למתווך — שמות כלליים, בלי שם המלווה: `pct` — האחוזים שלו, `all` · `part` — כמו ב-`broker_via`
 var BROKER_PARTS = { pct: 'אחוזים', all: 'דמי התפשרות של מלווה', part: 'הסדר' };
 var MSG_BROKER_PCT = 'לכל הלוואה של המתווך — נא להזין אחוז, או להסיר אותה ממנו';
@@ -234,6 +233,7 @@ var TTL_EVENT_EDIT = 'עריכת אירוע';
 var TTL_EVENT_NEW = 'אירוע חדש';
 var TTL_EXP_EDIT = 'עריכת הוצאה';
 var TTL_EXP_NEW = 'הוצאה חדשה';
+var TTL_FEE_WHEN = 'דמי ההתפשרות — ממתי?';
 var TTL_BROKER = 'ניהול מתווך — ';
 var TTL_MOVE_EDIT = 'עריכת תנועה';
 var TTL_LOAN_EDIT = 'עריכת הלוואה';
@@ -271,7 +271,7 @@ var MSG_GOAL_RESET = 'החודש חזר ליעד הקבוע';
 var MSG_GOAL_DEFAULT_SAVED = 'היעד הקבוע נשמר';
 
 export { TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
-         LK_DOMAIN, LK_BROKER, MSG_FEE_AMT, MSG_FEE_PCT, MSG_FEE_STEP, BROKER_PARTS, MSG_BROKER_PCT, MSG_BROKER_VIA, MSG_BROKER_USED, TTL_BROKER, LK_METHOD, LK_PTYPE, LK_SECTION, LOAN_STATUSES, MORE, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_SHT_AMB, MSG_SHT_DUP,
+         LK_DOMAIN, LK_BROKER, MSG_FEE_PCT, MSG_FEE_STEP, TTL_FEE_WHEN, BROKER_PARTS, MSG_BROKER_PCT, MSG_BROKER_VIA, MSG_BROKER_USED, TTL_BROKER, LK_METHOD, LK_PTYPE, LK_SECTION, LOAN_STATUSES, MORE, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_SHT_AMB, MSG_SHT_DUP,
          MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_STAR_B, MSG_SHT_STAR_T, MSG_SHT_PICK, MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_PAGE_URL, SHT_RETRY_MS, SHT_STATUS,
          METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_FIRST, MSG_SO_FIRST_OVER, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_DONOR, MSG_DEL_EVENT, MSG_NEED_EVENT_NAME, MSG_DEL_LOAN, MSG_DEL_LOAN_MOVE, MSG_NEED_MOVE_AMOUNT,
          MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,
