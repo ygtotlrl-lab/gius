@@ -29,6 +29,12 @@ function out(req: Request, body: unknown, status = 200) {
 }
 function str(v: unknown, max: number) { return typeof v === "string" && v.length > 0 && v.length <= max ? v : null; }
 
+// קריאה למסד — שגיאה נזרקת, והתשובה תקלה זמנית (500): קריאה שנכשלה אינה «אין שורה», ולא נפסל בגללה קישור תקף.
+async function must<T>(q: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
+  const { data, error } = await q;
+  if (error) throw error;
+  return data;
+}
 async function all(table: string, cols: string) {
   const rows: Record<string, unknown>[] = [];
   for (let from = 0; ; from += 1000) {
@@ -41,14 +47,14 @@ async function all(table: string, cols: string) {
 
 // הקוד ⟵ השגריר; קישור שנמחק או שגריר שהוסר מהרשימה — אין כניסה.
 async function ambOf(code: string) {
-  const { data: l } = await sb.from("g_shtar_links").select("ambassador_client_id").eq("code", code).eq("deleted", false).maybeSingle();
+  const l = await must(sb.from("g_shtar_links").select("ambassador_client_id").eq("code", code).eq("deleted", false).maybeSingle());
   if (!l) return null;
-  const { data: a } = await sb.from("g_lookups").select("label").eq("client_id", l.ambassador_client_id).eq("kind", "ambassador").eq("deleted", false).maybeSingle();
+  const a = await must(sb.from("g_lookups").select("label").eq("client_id", l.ambassador_client_id).eq("kind", "ambassador").eq("deleted", false).maybeSingle());
   return a ? String(a.label) : null;
 }
 // שגריר מנהל — הגדרה פנימית באפליקציה (`sht_managers`, רשימת שגרירים), ולא התפקיד במשתמשי Google.
 async function isAdmin(amb: string) {
-  const { data: s } = await sb.from("g_settings").select("value").eq("key", "sht_managers").maybeSingle();
+  const s = await must(sb.from("g_settings").select("value").eq("key", "sht_managers").maybeSingle());
   try { const v = s ? JSON.parse(String(s.value)) : []; return Array.isArray(v) && v.includes(amb); } catch { return false; }
 }
 // השגריר של האיש — מה שנקבע לו, ובלעדיו השגריר שבכרטיס.
@@ -65,11 +71,11 @@ async function visible(amb: string, admin: boolean) {
   return new Set(people.filter((p) => ambOfPerson(p, da) === amb).map((p) => p.client_id as string));
 }
 async function callPerson(id: string) {
-  const { data } = await sb.from("g_shtar_calls").select("person_client_id").eq("client_id", id).maybeSingle();
+  const data = await must(sb.from("g_shtar_calls").select("person_client_id").eq("client_id", id).maybeSingle());
   return data ? String(data.person_client_id) : null;
 }
 async function labels(kind: string) {
-  const { data } = await sb.from("g_lookups").select("label,sort").eq("kind", kind).eq("deleted", false).order("sort");
+  const data = await must(sb.from("g_lookups").select("label,sort").eq("kind", kind).eq("deleted", false).order("sort"));
   return (data || []).map((x) => String(x.label));
 }
 
@@ -102,11 +108,11 @@ function callFields(c: Record<string, unknown>) {
 }
 
 async function personOut(id: string) {
-  const { data: p } = await sb.from("g_shtar_people").select(PEOPLE_COLS).eq("client_id", id).maybeSingle();
+  const p = await must(sb.from("g_shtar_people").select(PEOPLE_COLS).eq("client_id", id).maybeSingle());
   if (!p) return p;
   let da = "";
   if (p.donor_client_id) {
-    const { data: d } = await sb.from("g_donors").select("name,ambassador").eq("client_id", p.donor_client_id).maybeSingle();
+    const d = await must(sb.from("g_donors").select("name,ambassador").eq("client_id", p.donor_client_id).maybeSingle());
     if (d) { p.name = d.name; da = String(d.ambassador || ""); }
   }
   (p as Record<string, unknown>).amb = String(p.ambassador || da);
@@ -148,7 +154,7 @@ Deno.serve(async (req: Request) => {
       const person = str(b.person, 80);
       if (!person || !str(b.dev, 80)) return out(req, { ok: false, why: "args" }, 400);
       if (!sees(person)) return deny();
-      const { data: r } = await sb.from("g_shtar_locks").select("client_id,device,updated_at").eq("person_client_id", person).maybeSingle();
+      const r = await must(sb.from("g_shtar_locks").select("client_id,device,updated_at").eq("person_client_id", person).maybeSingle());
       const mine = !!r && r.device === dev, now = Date.now();
       if (a === "open") {
         if (r && r.device && !mine && now - Number(r.updated_at) < LOCK_MS) return out(req, { ok: false, why: "locked" });
@@ -168,20 +174,20 @@ Deno.serve(async (req: Request) => {
       const f = callFields(c);
       if (!id || !person || !f.row) return out(req, { ok: false, why: f.why || "args" }, 400);
       if (!sees(person)) return deny();
-      const { data: cur } = await sb.from("g_shtar_calls").select("client_id,ambassador,person_client_id,deleted").eq("client_id", id).maybeSingle();
+      const cur = await must(sb.from("g_shtar_calls").select("client_id,ambassador,person_client_id,deleted").eq("client_id", id).maybeSingle());
       if (cur) {
         if (cur.deleted || cur.ambassador !== amb || cur.person_client_id !== person) return out(req, { ok: false, why: "owner" }, 403);
         const { error } = await sb.from("g_shtar_calls").update(f.row).eq("client_id", id);
         if (error) throw error;
       } else {
-        const { data: p } = await sb.from("g_shtar_people").select("client_id").eq("client_id", person).eq("deleted", false).maybeSingle();
+        const p = await must(sb.from("g_shtar_people").select("client_id").eq("client_id", person).eq("deleted", false).maybeSingle());
         if (!p) return out(req, { ok: false, why: "person" }, 400);
         const { error } = await sb.from("g_shtar_calls").insert({ ...f.row, client_id: id, person_client_id: person, ambassador: amb,
           call_at: new Date().toISOString(), handled: false, deleted: false });
         if (error) throw error;
       }
       await touch();
-      const { data: saved } = await sb.from("g_shtar_calls").select(CALL_COLS).eq("client_id", id).maybeSingle();
+      const saved = await must(sb.from("g_shtar_calls").select(CALL_COLS).eq("client_id", id).maybeSingle());
       return out(req, { ok: true, call: saved });
     }
 
@@ -191,13 +197,13 @@ Deno.serve(async (req: Request) => {
       const id = str(c.client_id, 80), who = str(c.ambassador, 200), f = callFields(c);
       if (!id || !who || !f.row) return out(req, { ok: false, why: f.why || "args" }, 400);
       if (!sees(await callPerson(id))) return deny();
-      const { data: cur } = await sb.from("g_shtar_calls").select("ambassador,deleted").eq("client_id", id).maybeSingle();
+      const cur = await must(sb.from("g_shtar_calls").select("ambassador,deleted").eq("client_id", id).maybeSingle());
       if (!cur || cur.deleted) return out(req, { ok: false, why: "gone" }, 404);
       if (who !== cur.ambassador && !(await labels("ambassador")).includes(who)) return out(req, { ok: false, why: "amb" }, 400);
       const { error } = await sb.from("g_shtar_calls").update({ ...f.row, ambassador: who }).eq("client_id", id);
       if (error) throw error;
       await touch();
-      const { data: saved } = await sb.from("g_shtar_calls").select(CALL_COLS).eq("client_id", id).maybeSingle();
+      const saved = await must(sb.from("g_shtar_calls").select(CALL_COLS).eq("client_id", id).maybeSingle());
       return out(req, { ok: true, call: saved });
     }
     if (a === "call_del") {
@@ -216,10 +222,10 @@ Deno.serve(async (req: Request) => {
       const phone = (str(b.phone, 40) || "").replace(/[\s-]/g, "");
       if (!id || !/\d/.test(phone)) return out(req, { ok: false, why: "phone" }, 400);
       if (!sees(id)) return deny();
-      const { data: p } = await sb.from("g_shtar_people").select("deleted").eq("client_id", id).maybeSingle();
+      const p = await must(sb.from("g_shtar_people").select("deleted").eq("client_id", id).maybeSingle());
       if (!p || p.deleted) return out(req, { ok: false, why: "gone" }, 404);
       if (donor) {
-        const { data: d } = await sb.from("g_donors").select("client_id").eq("client_id", donor).eq("deleted", false).maybeSingle();
+        const d = await must(sb.from("g_donors").select("client_id").eq("client_id", donor).eq("deleted", false).maybeSingle());
         if (!d) return out(req, { ok: false, why: "donor" }, 400);
       }
       const row: Record<string, unknown> = { donor_client_id: donor, name: donor ? null : str(String(b.name || "").trim(), 200),
@@ -255,19 +261,19 @@ Deno.serve(async (req: Request) => {
       const id = str(b.id, 80);
       if (!id) return out(req, { ok: false, why: "args" }, 400);
       if (!sees(await callPerson(id))) return deny();
-      const { data: cur } = await sb.from("g_shtar_calls").select("status,handled,deleted").eq("client_id", id).maybeSingle();
+      const cur = await must(sb.from("g_shtar_calls").select("status,handled,deleted").eq("client_id", id).maybeSingle());
       if (!cur || cur.deleted || cur.handled || cur.status !== "yes") return out(req, { ok: false, why: "state" }, 409);
       const { error } = await sb.from("g_shtar_calls").update({ handled: true, updated_at: Date.now() }).eq("client_id", id);
       if (error) throw error;
       await touch();
-      const { data: rows } = await sb.from("g_shtar_calls").select(CALL_COLS).eq("client_id", id);
+      const rows = await must(sb.from("g_shtar_calls").select(CALL_COLS).eq("client_id", id));
       return out(req, { ok: true, calls: rows });
     }
     // המעבר לשלב הבא — שיחה חדשה ביום הלחיצה, בשגריר של הקישור, והקודמת מסומנת «טופל».
     if (a === "next") {
       const from = str(b.from, 80), to = str(b.to, 10), id = str(b.id, 80);
       if (!from || !to || !id) return out(req, { ok: false, why: "args" }, 400);
-      const { data: cur } = await sb.from("g_shtar_calls").select("person_client_id,status,handled,deleted").eq("client_id", from).maybeSingle();
+      const cur = await must(sb.from("g_shtar_calls").select("person_client_id,status,handled,deleted").eq("client_id", from).maybeSingle());
       if (!cur || cur.deleted || cur.handled || !(NEXT[cur.status] || []).includes(to)) return out(req, { ok: false, why: "state" }, 409);
       if (!sees(cur.person_client_id as string)) return deny();
       const f = callFields({ status: to, amount: b.amount, method: b.method });
@@ -278,7 +284,7 @@ Deno.serve(async (req: Request) => {
       const { error: e2 } = await sb.from("g_shtar_calls").update({ handled: true, updated_at: Date.now() }).eq("client_id", from);
       if (e2) throw e2;
       await touch();
-      const { data: rows } = await sb.from("g_shtar_calls").select(CALL_COLS).in("client_id", [from, id]);
+      const rows = await must(sb.from("g_shtar_calls").select(CALL_COLS).in("client_id", [from, id]));
       return out(req, { ok: true, calls: rows });
     }
 
