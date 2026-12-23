@@ -773,3 +773,6 @@ button.ln-dot{background:none;border:0;padding:0;font:inherit;color:inherit;curs
 .ln-f-kind .ln-seg button .ico{width:16px;height:16px;flex:none}
 /* כרטיסים — בטלפון שורת המיון על כל הרוחב, והכפתורים ברוחב שווה */
 @media not all and (min-width:640px){ .list-tools .tools-row .seg{display:grid;flex:1 1 100%;width:100%} }
+/* הלוואות — הסיכום של כל מלווה, בראש הרכיב שלו */
+.ln-psum{margin:0;padding-block:var(--sp-4);background:var(--brand-soft)}
+.ln-psum small{color:var(--text-2);font-weight:600}

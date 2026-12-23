@@ -8,7 +8,7 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
-import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, loanTakenMonth, loanVia,
+import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, loanSettleBy, loanTakenMonth, loanVia,
          monthKeyOf, monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, sum, update, val } from '../domain.js';
 
 // תאריך מלא, או חודש בלבד כשהיום אינו ידוע.
@@ -294,6 +294,16 @@ function loanRowHTML(l, cur, withName) {
     '<span class="ln-r-end"><small>נותר להחזיר</small><b>' + esc(ils(loanLeft(l, cur))) + '</b>' + (l.status ? '<span class="badge brand">' + esc(l.status) + '</span>' : '') + '</span>' +
   '</button>';
 }
+// הסיכום של כל מלווה, בראש הרכיב שלו — כמו בפס הכרטיס: הלוואות (הקרן) · יתרה («נותר להחזיר» של ההלוואות שמתחת) ·
+// עלות מימון: היתר העסקה כולו, ודמי ההתפשרות שנצברו מתחילת התקופה — כמו בעיגול שבראש המסך.
+function personSumHTML(list, cur) {
+  var left = sum(list, function (l) { return loanLeft(l, cur); });
+  var fin = sum(list, function (l) { return loanInterest(l) + loanSettleBy(l, cur) - loanSettleBy(l, startMonth()); });
+  return '<div class="cb-sum ln-psum" style="--n:3">' + [['סה״כ הלוואות', sum(list, function (l) { return +l.amount || 0; }), ''],
+    ['סה״כ יתרה', left, left > 0 ? 'bad' : 'ok'], ['סה״כ עלות מימון', fin, fin > 0 ? 'gold' : 'plain']].map(function (x) {
+    return '<span class="' + x[2] + '"><small>' + x[0] + '</small><b>' + esc(ils(x[1])) + '</b></span>';
+  }).join('') + '</div>';
+}
 // לפי אנשים, קבוע: אות גדולה לפני כל קבוצת אנשים שמתחילים בה, ולכל מלווה — רכיב לבן ובו ההלוואות שלו.
 // קבוצה לכל כרטיס, ולכל שם חופשי כפי שהוקלד — שם חופשי אינו משויך לכרטיס מעצמו: אי אפשר לדעת שזה אותו אדם
 function loansBodyHTML() {
@@ -326,7 +336,7 @@ function loansBodyHTML() {
       var g = groups[k], L = (g.name.trim().charAt(0) || '#');
       if (L !== letter) { letter = L; h += '<div class="ln-letter" aria-hidden="true"><span><b>' + esc(L) + '</b></span></div>'; }
       h += '<div class="ln-person">' + esc(g.name) + (g.list.length > 1 ? '<span class="cnt">' + g.list.length + '</span>' : '') + '</div>' +
-        '<div class="ln-pblock">' + g.list.map(function (l) { return loanRowHTML(l, cur); }).join('') + '</div>';
+        '<div class="ln-pblock">' + personSumHTML(g.list, cur) + g.list.map(function (l) { return loanRowHTML(l, cur); }).join('') + '</div>';
     });
   }
   // בלי שורת סה״כ בתחתית — החוב כבר בעיגול «החוב הכללי» בראש המסך
