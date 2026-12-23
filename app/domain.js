@@ -288,6 +288,15 @@ function loanBroker(l) { return l.broker_client_id ? lookupById(l.broker_client_
 // התעריף של המתווך — האחוז שלו בהלוואה (`broker_pct`, נקבע בפאנל שלו), ומתי משלמים — לפי המתווך (`fee`)
 function loanBrokerRule(l) { return Object.assign(brokerRule(loanBroker(l)), { p: +l.broker_pct || 0 }); }
 function loanBrokerBy(l, mk) { return loanBroker(l) ? feeBy(l, loanBrokerRule(l), mk) : 0; }
+// דמי ההתפשרות של המלווה שעוברים דרך המתווך (`broker_via`): `all` — הכל; `part` — חוץ ממה שהולך ישירות למלווה: הסכום `a` נקבע בקרן `b`, ומשתנה יחד איתה.
+// למי מעבירים, ולא כמה זה עולה — אינו נכנס לעלויות המימון
+function loanDirect(l, bal) { var v = l.broker_via; return v && v.k === 'part' && +v.b > 0 ? Math.round(+v.a * bal / +v.b) : 0; }
+function loanViaMonth(l, mk) {
+  var prev = shiftMonth(mk, -1), r = feeRule(l);
+  if (!loanBroker(l) || !l.broker_via || loanIsChecks(l)) return 0;
+  var fee = feeBy(l, r, mk) - feeBy(l, r, prev);
+  return fee > 0 ? Math.max(0, fee - loanDirect(l, loanTakenMonth(l) === mk ? +l.amount || 0 : loanBalance(l, prev))) : 0;
+}
 // דמי ההתפשרות של ההלוואה — למלווה (בהסדר או תאריך) ולמתווך (בכל הלוואה שלו)
 function loanSettleBy(l, mk) { return (loanIsChecks(l) ? 0 : feeBy(l, feeRule(l), mk)) + loanBrokerBy(l, mk); }
 // יתרת הקרן — החוב; ו«נותר להחזיר» — מה שהמלווה עוד מצפה לקבל, כולל היתר העסקה.
@@ -924,7 +933,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
+export { loanDirect, loanViaMonth, lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
          $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,

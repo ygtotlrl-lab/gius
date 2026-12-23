@@ -2,17 +2,42 @@
 import { readNum } from '../core/util.js';
 import { idEq } from '../core/sync.js';
 import { closeModal, esc, openModal, toast } from '../core/ui.js';
-import { MONTH_SHORT, MSG_BROKER_PCT, TTL_BROKER } from './constants.js';
+import { MONTH_SHORT, MSG_BROKER_PCT, MSG_BROKER_VIA, TTL_BROKER } from './constants.js';
 import { state } from './state.js';
 import { icon } from './icons.js';
-import { brokerRule, ils, lenderOf, loanBalance, loanBroker, loanTakenMonth, lookupById, lookupPut, sum, update, val } from './domain.js';
+import { feeOn, feeRate, feeRule, loanCurMonth, loanDirect, loanIsChecks, brokerRule, ils, lenderOf, loanBalance, loanBroker, loanTakenMonth, lookupById, lookupPut, sum, update, val } from './domain.js';
 
 function loanLab(l) { return lenderOf(l) + ' — ' + ils(loanBalance(l)); }
+// דמי ההתפשרות של המלווה בקרן של היום — לחודש, או לשנה כשהם פעם בשנה
+function lenderFee(l) {
+  var r = feeRule(l);
+  if (loanIsChecks(l) || !feeOn(r)) return null;
+  var x = feeRate(r, loanCurMonth()), year = r.every === 'year';
+  return { year: year, v: Math.round(x.p > 0 ? loanBalance(l) * x.p / 100 / (year ? 1 : 12) : x.a) };
+}
+// למי עוברים דמי ההתפשרות של המלווה — ישירות אליו, דרך המתווך, או חלק ישירות והשאר דרך המתווך
+function viaHTML(l) {
+  var f = lenderFee(l), k = l.broker_via && l.broker_via.k || '';
+  if (!f || !f.v) return '';
+  return '<div class="br-via"><select class="inp" data-bv data-chg="broker" aria-label="דמי ההתפשרות של ' + esc(lenderOf(l)) + '">' +
+      [['', 'דמי ההתפשרות (' + ils(f.v) + ') — ישירות למלווה'], ['all', 'דמי ההתפשרות (' + ils(f.v) + ') — דרך המתווך'], ['part', 'חלק ישירות למלווה, והשאר דרך המתווך']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (o[0] === k ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
+    '<label class="fld" data-bd-box><span>ישירות למלווה' + (f.year ? ', לשנה' : ', לחודש') + ' *</span><input class="inp" data-bd data-amt inputmode="decimal" data-inp="broker" value="' + esc(loanDirect(l, loanBalance(l)) || '') + '"></label>' +
+    '<small data-bt></small></div>';
+}
+function viaOf(x) {
+  var s = x.querySelector('[data-bv]'), l = loanOf(x.dataset.lid), f = lenderFee(l);
+  if (!s || !s.value) return null;
+  var d = s.value === 'part' ? readNum(x.querySelector('[data-bd]'), 0) : 0, bal = loanBalance(l), was = l.broker_via;
+  return { ok: s.value === 'all' || (d > 0 && d < f.v), year: f.year, v: Math.max(0, f.v - d),
+           // סכום שלא השתנה נשאר על הקרן שבה נקבע — עיגול חוזר היה מזיז אותו
+           save: s.value === 'all' ? { k: 'all' } : was && was.k === 'part' && loanDirect(l, bal) === d ? was : { k: 'part', a: d, b: bal } };
+}
 function rowHTML(l) {
   return '<div class="br-row" data-lid="' + esc(l.client_id) + '"><span class="br-n"><b>' + esc(lenderOf(l)) + '</b><small>קרן ' + esc(ils(loanBalance(l))) + (loanTakenMonth(l) ? '' : ' · חסר תאריך לקיחה, ולכן אינו נספר') + '</small></span>' +
     '<label class="br-p"><input class="inp" data-bp inputmode="decimal" data-inp="broker" aria-label="אחוז למתווך — ' + esc(lenderOf(l)) + '" value="' + esc(+l.broker_pct || '') + '"><i>%</i></label>' +
     '<b class="br-m" data-bm></b>' +
-    '<button type="button" class="ln-set-edit" data-act="broker-rm" aria-label="הסרת ההלוואה מהמתווך" title="הסרת ההלוואה מהמתווך">' + icon('close') + '</button></div>';
+    '<button type="button" class="ln-set-edit" data-act="broker-rm" aria-label="הסרת ההלוואה מהמתווך" title="הסרת ההלוואה מהמתווך">' + icon('close') + '</button>' + viaHTML(l) + '</div>';
 }
 function rows() { return Array.prototype.slice.call(document.querySelectorAll('#br-rows .br-row')); }
 function loanOf(id) { return state.loans.filter(function (l) { return idEq(l.client_id, id); })[0]; }
@@ -36,7 +61,7 @@ function brokerOpen(el) {
         return '<option value="' + (i + 1) + '"' + (r.month === i + 1 ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label></div>' +
     '<div id="br-rows">' + own.sort(function (a, b) { return loanBalance(b) - loanBalance(a); }).map(rowHTML).join('') + '</div>' +
     '<select class="inp" id="br-add" data-chg="broker-add" aria-label="שיוך הלוואה"></select>' +
-    '<div class="br-sum"><span id="br-sum-t"></span><b id="br-sum"></b></div>' +
+    '<div class="br-sum" id="br-sum"></div>' +
     '<div class="hint">האחוז שלו הוא בנוסף לדמי ההתפשרות של ההלוואה עצמה, ונשאר קבוע. כשהקרן משתנה — הסכום מתעדכן לבד, מהחודש הבא.</div>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button><button class="btn" data-act="broker-save" data-ksave>' + icon('save') + 'שמירה</button>', icon('user'));
   document.getElementById('br-add').innerHTML = addOpts();
@@ -44,14 +69,22 @@ function brokerOpen(el) {
 }
 function brokerSync() {
   var ev = document.getElementById('br-every'); if (!ev) return;
-  var year = ev.value === 'year', tot = 0;
+  var year = ev.value === 'year', tot = 0, via = 0, viaY = 0;
   document.getElementById('br-month-box').hidden = !year;
   rows().forEach(function (x) {
     var a = Math.round(loanBalance(loanOf(x.dataset.lid)) * readNum(x.querySelector('[data-bp]'), 0) / 100 / (year ? 1 : 12));
     tot += a; x.querySelector('[data-bm]').textContent = ils(a);
+    var box = x.querySelector('[data-bd-box]'); if (!box) return;
+    var v = viaOf(x);
+    box.hidden = x.querySelector('[data-bv]').value !== 'part';
+    x.querySelector('[data-bt]').textContent = v && v.ok ? 'דרך המתווך: ' + ils(v.v) + (v.year ? ' פעם בשנה' : ' לחודש') + (box.hidden ? '' : '. כשהקרן משתנה — שני החלקים משתנים איתה') : '';
+    if (v && v.ok) { if (v.year) viaY += v.v; else via += v.v; }
   });
-  document.getElementById('br-sum-t').textContent = 'סה״כ למתווך ' + (year ? 'לשנה' : 'לחודש');
-  document.getElementById('br-sum').textContent = ils(tot);
+  var L = [['האחוזים שלו' + (year ? ', פעם בשנה' : ''), tot]];
+  if (via) L.push(['דמי התפשרות שעוברים דרכו', via]);
+  if (viaY) L.push(['דמי התפשרות שעוברים דרכו, פעם בשנה', viaY]);
+  if (!year && via) L.push(['להעביר לו בחודש, לפי הקרן של היום', tot + via, 1]);
+  document.getElementById('br-sum').innerHTML = L.map(function (x) { return '<div' + (x[2] || L.length === 1 ? ' class="on"' : '') + '><span>' + esc(x[0]) + '</span><b>' + esc(ils(x[1])) + '</b></div>'; }).join('');
 }
 function brokerAdd(el) {
   var l = loanOf(el.value);
@@ -66,15 +99,16 @@ function brokerRm(el) {
   document.getElementById('br-add').innerHTML = addOpts(); brokerSync();
 }
 function brokerSave() {
-  var id = document.getElementById('br-id').value, b = lookupById(id), on = {}, bad = false;
-  rows().forEach(function (x) { var p = readNum(x.querySelector('[data-bp]'), 0); on[x.dataset.lid] = p; if (!(p > 0)) bad = true; });
+  var id = document.getElementById('br-id').value, b = lookupById(id), on = {}, vias = {}, bad = false, badV = false;
+  rows().forEach(function (x) { var p = readNum(x.querySelector('[data-bp]'), 0); on[x.dataset.lid] = p; if (!(p > 0)) bad = true; var v = viaOf(x); if (v && !v.ok) badV = true; vias[x.dataset.lid] = v ? v.save : null; });
   if (bad) { toast(MSG_BROKER_PCT, null, 'warn'); return; }
+  if (badV) { toast(MSG_BROKER_VIA, null, 'warn'); return; }
   var year = val('br-every') === 'year', fee = { every: year ? 'year' : 'month', month: year ? +val('br-month') || null : null }, r = brokerRule(b);
   if (fee.every !== r.every || (fee.month || 0) !== r.month) lookupPut(Object.assign({}, b, { fee: fee, updated_at: Date.now() }));
   state.loans.slice().forEach(function (l) {
-    var mine = idEq(l.broker_client_id, id), p = on[l.client_id];
-    if (p > 0 && (!mine || +l.broker_pct !== p)) update('g_loans', l.client_id, { broker_client_id: id, broker_pct: p });
-    else if (mine && !p) update('g_loans', l.client_id, { broker_client_id: null, broker_pct: null });
+    var mine = idEq(l.broker_client_id, id), p = on[l.client_id], v = vias[l.client_id] || null;
+    if (p > 0 && (!mine || +l.broker_pct !== p || JSON.stringify(v) !== JSON.stringify(l.broker_via || null))) update('g_loans', l.client_id, { broker_client_id: id, broker_pct: p, broker_via: v });
+    else if (mine && !p) update('g_loans', l.client_id, { broker_client_id: null, broker_pct: null, broker_via: null });
   });
   closeModal();
   return b;
