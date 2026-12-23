@@ -533,6 +533,11 @@ create table if not exists public.g_loans (
   settle_count integer,
   repay_via text,
   pay_plan jsonb,
+  settle_pct numeric,
+  settle_every text,
+  settle_month integer,
+  settle_steps jsonb,
+  broker_client_id text,
   constraint g_loans_pkey PRIMARY KEY (client_id),
   constraint g_loans_check_count_check CHECK (((check_count IS NULL) OR (check_count > 0))),
   constraint g_loans_first_check_month_check CHECK (((first_check_month IS NULL) OR (first_check_month ~ '^\d{4}-\d{2}$'::text))),
@@ -543,6 +548,10 @@ create table if not exists public.g_loans (
   constraint g_loans_pay_plan_check CHECK (((pay_plan IS NULL) OR (jsonb_typeof(pay_plan) = 'array'::text))),
   constraint g_loans_repay_total_check CHECK (((repay_total IS NULL) OR (repay_total > (0)::numeric))),
   constraint g_loans_settle_count_check CHECK (((settle_count IS NULL) OR (settle_count > 0))),
+  constraint g_loans_settle_pct_check CHECK (((settle_pct IS NULL) OR (settle_pct > (0)::numeric))),
+  constraint g_loans_settle_every_check CHECK (((settle_every IS NULL) OR (settle_every = ANY (ARRAY['month'::text, 'year'::text])))),
+  constraint g_loans_settle_month_check CHECK (((settle_month IS NULL) OR ((settle_month >= 1) AND (settle_month <= 12)))),
+  constraint g_loans_settle_steps_check CHECK (((settle_steps IS NULL) OR (jsonb_typeof(settle_steps) = 'array'::text))),
   constraint g_loans_status_check CHECK (((status IS NULL) OR (status = ANY (ARRAY['נמסר'::text, 'לטיפול'::text, 'להגשה'::text, 'בהתראה'::text])))),
   constraint g_loans_taken_month_check CHECK (((taken_month IS NULL) OR (taken_month ~ '^\d{4}-(0[1-9]|1[0-2])$'::text))),
   constraint g_loans_taken_one_check CHECK (((taken_date IS NULL) OR (taken_month IS NULL))),
@@ -577,9 +586,13 @@ create table if not exists public.g_lookups (
   deleted boolean default false,
   deleted_at timestamp with time zone,
   deleted_by text,
+  fee jsonb,
   constraint g_lookups_pkey PRIMARY KEY (client_id),
   constraint g_lookups_label_req CHECK ((COALESCE(deleted, false) OR (label <> ''::text)))
 );
+
+alter table public.g_loans add constraint g_loans_broker_fk FOREIGN KEY (broker_client_id) REFERENCES g_lookups(client_id) ON DELETE RESTRICT;
+create index if not exists g_loans_broker_idx on public.g_loans using btree (broker_client_id);
 
 create table if not exists public.g_notes (
   client_id text not null,

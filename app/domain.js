@@ -248,19 +248,45 @@ function loanPaidBy(l, mk, fc) {
   return t > 0 ? Math.min(a, g * a / t) : g;
 }
 function loanInterestBy(l, mk) { return Math.max(0, loanPaidGross(l, mk) - loanPaidBy(l, mk)); }
-// דמי התפשרות — לטווח ארוך בלבד: סכום קבוע לכל חודש מחודש הלקיחה, כל עוד הקרן לא הוחזרה (נבדק בסוף החודש הקודם),
-// ובמספר תשלומים — עד שנגמרו; הוצאה, כמו היתר העסקה: אינם בחוב, בהלוואות ובנטו. נגזרים ואינם נשמרים.
-function loanSettleMonths(l, mk) {
-  var a = +l.settle_amount || 0, t = loanTakenMonth(l), cap = +l.settle_count || 0, n = 0, m = t;
-  if (!(a > 0) || !t || loanIsChecks(l) || mk < t) return 0;
-  while (m <= mk && n < 600) {
-    if (cap && n >= cap) break;
-    if (m > t && loanBalance(l, shiftMonth(m, -1)) <= 0) break;
-    n++; m = shiftMonth(m, 1);
-  }
-  return n;
+// דמי התפשרות — הכלל: סכום (`a`), או אחוז לשנה (`p`) מהקרן שנותרה; כל חודש, או פעם בשנה (`every`) — בחודש שנקבע, ובלעדיו בחודש הלקיחה;
+// שינויים (`steps` — [{m, a|p}]): מחודש m ואילך; ובמספר תשלומים (`cap`) — עד שנגמרו. של ההלוואה — בעמודות `settle_*`, ושל המתווך — ב-`fee` שבשורת הרשימה.
+function feeRule(l) {
+  return { a: +l.settle_amount || 0, p: +l.settle_pct || 0, every: l.settle_every || 'month', month: +l.settle_month || 0,
+           steps: Array.isArray(l.settle_steps) ? l.settle_steps : [], cap: +l.settle_count || 0 };
 }
-function loanSettleBy(l, mk) { return loanSettleMonths(l, mk) * (+l.settle_amount || 0); }
+function brokerRule(b) {
+  var f = b && b.fee || {};
+  return { a: 0, p: +f.p || 0, every: f.every || 'month', month: +f.month || 0, steps: Array.isArray(f.steps) ? f.steps : [], cap: 0 };
+}
+function feeOn(r) { return r.a > 0 || r.p > 0; }
+// התעריף שחל בחודש — השינוי האחרון שחודשו הגיע, ובלעדיו הבסיס
+function feeRate(r, m) {
+  var s = null;
+  r.steps.forEach(function (x) { if (x && x.m && x.m <= m && (!s || x.m >= s.m)) s = x; });
+  return s ? { a: +s.a || 0, p: +s.p || 0 } : { a: r.a, p: r.p };
+}
+// סך הדמים עד סוף חודש mk — מחודש הלקיחה, כל עוד הקרן לא הוחזרה; הקרן נמדדת בסוף החודש הקודם, ולכן החזר משפיע מהחודש הבא.
+// הוצאה, כמו היתר העסקה: אינם בחוב, בהלוואות ובנטו. נגזרים ואינם נשמרים.
+function feeBy(l, r, mk) {
+  var t = loanTakenMonth(l), n = 0, tot = 0, m = t, due = r.month || +t.slice(5, 7);
+  if (!feeOn(r) || !t || mk < t) return 0;
+  while (m <= mk && n < 600) {
+    var bal = m === t ? +l.amount || 0 : loanBalance(l, shiftMonth(m, -1));
+    if (bal <= 0) break;
+    if (r.every !== 'year' || +m.slice(5, 7) === due) {
+      if (r.cap && n >= r.cap) break;
+      var x = feeRate(r, m);
+      tot += Math.round(x.p > 0 ? bal * x.p / 100 / (r.every === 'year' ? 1 : 12) : x.a);
+      n++;
+    }
+    m = shiftMonth(m, 1);
+  }
+  return tot;
+}
+function loanBroker(l) { return l.broker_client_id ? lookupById(l.broker_client_id) : null; }
+function loanBrokerBy(l, mk) { var b = loanBroker(l); return b ? feeBy(l, brokerRule(b), mk) : 0; }
+// דמי ההתפשרות של ההלוואה — למלווה (בהסדר או תאריך) ולמתווך (בכל הלוואה שלו)
+function loanSettleBy(l, mk) { return (loanIsChecks(l) ? 0 : feeBy(l, feeRule(l), mk)) + loanBrokerBy(l, mk); }
 // יתרת הקרן — החוב; ו«נותר להחזיר» — מה שהמלווה עוד מצפה לקבל, כולל היתר העסקה.
 function loanBalance(l, mk) { return Math.max(0, (+l.amount || 0) - loanPaidBy(l, mk || loanCurMonth())); }
 function loanLeft(l, mk) { return Math.max(0, loanTotal(l) - loanPaidGross(l, mk || loanCurMonth())); }
@@ -268,17 +294,17 @@ function loanLeft(l, mk) { return Math.max(0, loanTotal(l) - loanPaidGross(l, mk
 // החזרים (חלק הקרן — לטווח ארוך לפי תאריך התנועה, ובתשלומים לפי התשלומים) · היתר עסקה (חלקו בתשלומי החודש — הוצאה, ואינו חוב) ·
 // ונטו = חדשות פחות ההחזרים: היתר העסקה אינו מגדיל או מקטין את החוב.
 function loanFlow(mk, fc) {
-  var f = { m: mk, long: 0, inst: 0, repLong: 0, repInst: 0, intLong: 0, intInst: 0, setLong: 0 }, prev = shiftMonth(mk, -1);
+  var f = { m: mk, long: 0, inst: 0, repLong: 0, repInst: 0, intLong: 0, intInst: 0, setLong: 0, setInst: 0 }, prev = shiftMonth(mk, -1);
   state.loans.forEach(function (l) {
     var k = loanIsChecks(l) ? 'Inst' : 'Long';
     if (loanTakenMonth(l) === mk) f[k.toLowerCase()] += +l.amount || 0;
     f['rep' + k] += loanPaidBy(l, mk, fc) - loanPaidBy(l, prev, fc);
     f['int' + k] += loanInterestBy(l, mk) - loanInterestBy(l, prev);
-    if (k === 'Long') f.setLong += loanSettleBy(l, mk) - loanSettleBy(l, prev);
+    f['set' + k] += loanSettleBy(l, mk) - loanSettleBy(l, prev);
   });
   // עלויות המימון — היתר עסקה (כהה בגרפים) ודמי התפשרות (חיוור)
-  f.interest = f.intLong + f.intInst; f.settle = f.setLong;
-  f.finLong = f.intLong + f.setLong; f.finInst = f.intInst; f.finance = f.interest + f.settle;
+  f.interest = f.intLong + f.intInst; f.settle = f.setLong + f.setInst;
+  f.finLong = f.intLong + f.setLong; f.finInst = f.intInst + f.setInst; f.finance = f.interest + f.settle;
   f.added = f.long + f.inst; f.repaid = f.repLong + f.repInst; f.net = f.added - f.repaid;
   return f;
 }
@@ -895,7 +921,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanSettleMonths, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
+export { brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
          $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,

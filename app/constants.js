@@ -21,6 +21,7 @@ var LK_METHOD = 'method';
 var LK_AFFIL = 'affiliation';
 var LK_AMBASSADOR = 'ambassador';
 var LK_DOMAIN = 'domain';
+var LK_BROKER = 'broker';
 
 var LISTS = [
   { kind: LK_SECTION, title: 'סעיפים', one: 'סעיף',
@@ -34,7 +35,9 @@ var LISTS = [
     dflt: ['קיץ פ״ו', 'דינר פ״ז', 'מכירת מצוות פ״ז', 'אנשי מפתח', 'אגודת הנשים'] },
   { kind: LK_AMBASSADOR, title: 'שגרירים', one: 'שגריר', dflt: [] },
   { kind: LK_DOMAIN, title: 'תחומי משימות', one: 'תחום',
-    dflt: ['כספים', 'שימור תורמים', 'תשתיות', 'יעד יזום'] }
+    dflt: ['כספים', 'שימור תורמים', 'תשתיות', 'יעד יזום'] },
+  // מתווך בהלוואות — והתעריף שלו ב-`fee`: אחוז לשנה מסך הקרנות שדרכו
+  { kind: LK_BROKER, title: 'מתווכים', one: 'מתווך', dflt: [] }
 ];
 
 // ── המשימות ──
@@ -120,7 +123,10 @@ var MSG_CK_FIRST = 'נא לבחור את חודש התשלום הראשון';
 var MSG_LOAN_KIND = 'נא לבחור את סוג ההחזר';
 var MSG_LOAN_TAKEN = 'נא לבחור תאריך לקיחה — תאריך מלא או חודש';
 var MSG_LOAN_STATUS = 'נא לבחור סטטוס';
-var MSG_SET_AMT = 'נא להזין סכום לחודש לדמי ההתפשרות';
+var MSG_FEE_AMT = 'נא להזין סכום לדמי ההתפשרות';
+var MSG_FEE_PCT = 'נא להזין אחוז לשנה';
+var MSG_FEE_STEP = 'לכל שינוי — נא לבחור חודש ולהזין סכום או אחוז';
+var MSG_BROKER_USED = 'יש הלוואות שרשומות על המתווך הזה — קודם מעבירים אותן למתווך אחר או ל«ללא»';
 var MSG_NEED_LENDER = 'נא למלא את שם המלווה';
 var MSG_CK_SUM_PRE = 'סך התשלומים פחות מסכום ההלוואה: ';
 var MSG_NEED_TITLE = 'נא למלא כותרת';
@@ -190,8 +196,8 @@ var KV_TABLE = 'g_settings';
 // הסדר שומר על המפתח הזר — כרטיסים לפני התחייבויות ושורות תכנית, התחייבויות לפני תשלומים, והלוואות לפני תנועותיהן;
 // אנשי השטרות אחרי הכרטיסים ולפני שיחותיהם, והקישורים האישיים אחרי הרשימות.
 var PUSH_TABLES = ['g_donors', 'g_dates', 'g_pledges', 'g_txns', 'g_plan_items', 'g_tasks', 'g_targets',
-                   'g_notes', 'g_loans', 'g_loan_moves', 'g_events', 'g_budget_items',
-                   'g_shtar_people', 'g_shtar_calls', KV_TABLE, 'g_lookups', 'g_shtar_links'];
+                   'g_notes', 'g_lookups', 'g_loans', 'g_loan_moves', 'g_events', 'g_budget_items',
+                   'g_shtar_people', 'g_shtar_calls', KV_TABLE, 'g_shtar_links'];
 
 // strip — עמודות שאינן נשמרות במראה ואינן נדחפות: עמודה שירדה מהמסד (`dates` — עברה ל-`g_dates`) ונשארה בעותק של מכשיר מפילה כל דחיפה של השורה.
 // אין כאן סדר תצוגה — המיון של כל רשומה בפונקציה אחת בתחום.
@@ -260,12 +266,12 @@ var MSG_GOAL_RESET = 'החודש חזר ליעד הקבוע';
 var MSG_GOAL_DEFAULT_SAVED = 'היעד הקבוע נשמר';
 
 export { TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
-         LK_DOMAIN, LK_METHOD, LK_PTYPE, LK_SECTION, LOAN_STATUSES, MORE, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_SHT_AMB, MSG_SHT_DUP,
+         LK_DOMAIN, LK_BROKER, MSG_FEE_AMT, MSG_FEE_PCT, MSG_FEE_STEP, MSG_BROKER_USED, LK_METHOD, LK_PTYPE, LK_SECTION, LOAN_STATUSES, MORE, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_SHT_AMB, MSG_SHT_DUP,
          MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_STAR_B, MSG_SHT_STAR_T, MSG_SHT_PICK, MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_PAGE_URL, SHT_RETRY_MS, SHT_STATUS,
          METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_FIRST, MSG_SO_FIRST_OVER, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_DONOR, MSG_DEL_EVENT, MSG_NEED_EVENT_NAME, MSG_DEL_LOAN, MSG_DEL_LOAN_MOVE, MSG_NEED_MOVE_AMOUNT,
          MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,
          MSG_DEL_TASK, MSG_DONOR_CREATED, MSG_MONTH_GOAL, MSG_NEED_DATE,
-         APP_FIRST_MONTH, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MSG_PICK_DATE, MSG_NO_PHONE, MSG_PHONE_PRE, MSG_PHONE_NUM, MSG_PHONE_IL, MSG_NEED_ITEM, MSG_NEED_NAME, LOAN_KINDS, MONTH_SHORT, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_CK_SUM_PRE, MSG_LOAN_KIND, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_LENDER, MSG_SET_AMT, MSG_NEED_TITLE, MSG_NEED_VALUE, MSG_PICK_AMB, MSG_PICK_DONOR,
+         APP_FIRST_MONTH, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MSG_PICK_DATE, MSG_NO_PHONE, MSG_PHONE_PRE, MSG_PHONE_NUM, MSG_PHONE_IL, MSG_NEED_ITEM, MSG_NEED_NAME, LOAN_KINDS, MONTH_SHORT, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_CK_SUM_PRE, MSG_LOAN_KIND, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_LENDER, MSG_NEED_TITLE, MSG_NEED_VALUE, MSG_PICK_AMB, MSG_PICK_DONOR,
          MSG_PICK_TYPE, MSG_PLEDGE_NO_AMB, MSG_PICK_VALID_MONTH, MSG_VALUE_EXISTS, NOTE_COLORS, PLAN_KINDS,
          PUSH_TABLES, STAGES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES, TABS,
          TTL_MORE, TTL_EVENT_EDIT, TTL_EVENT_NEW, TTL_EXP_EDIT, TTL_EXP_NEW, TTL_MOVE_EDIT, TTL_LOAN_EDIT, TTL_LOAN_NEW, TTL_EDIT_PRE, TTL_ADD_PRE, TTL_GOAL_DEFAULT, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW, TTL_PAY_EDIT, TTL_PAY_NEW, TTL_PLAN_EDIT, TTL_PLAN_NEW, TTL_TASK_EDIT, TTL_TASK_NEW, TTL_CALL_EDIT, TTL_SHT_EDIT, TTL_SHT_NEW, MSG_SHT_CLEARED, MSG_SHT_CLEARED_PRE, MSG_SHT_CLEARED_Q, MSG_SHT_CLEARED_OK, MSG_SHT_DUP_Q, MSG_SAVE_ACT, MSG_DELETED, MSG_SAVED_OK, MSG_TASK_SAVED, MSG_CALL_SAVED, MSG_SHT_MOVED, MSG_REMOVED, MSG_GOAL_SAVED, MSG_GOAL_RESET, MSG_GOAL_DEFAULT_SAVED };

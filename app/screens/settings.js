@@ -1,11 +1,12 @@
-// app/screens/settings.js — ההגדרות: שש הרשימות והיעד החודשי
+// app/screens/settings.js — ההגדרות: שבע הרשימות והיעד החודשי
 import { dragDef, esc, lookupDragApply, lookupSeed, openModal, toast } from '../../core/ui.js';
 import { readNum } from '../../core/util.js';
-import { KV_TABLE, LISTS, LK_AMBASSADOR, MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, SHT_PAGE_URL, MSG_AMOUNT_POSITIVE, MSG_MONTH_GOAL, MSG_PICK_VALID_MONTH, TTL_ADD_PRE, TTL_EDIT_PRE, TTL_GOAL_DEFAULT } from '../constants.js';
+import { KV_TABLE, LISTS, LK_AMBASSADOR, LK_BROKER, MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, SHT_PAGE_URL, MSG_AMOUNT_POSITIVE, MSG_MONTH_GOAL, MSG_PICK_VALID_MONTH, TTL_ADD_PRE, TTL_EDIT_PRE, TTL_GOAL_DEFAULT } from '../constants.js';
 import { gauthCardHTML } from '../../core/gauth.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { $, isManagerAmb, shtManagers, TARGET_DEFAULT_KEY, emptyBox, ils, insert, listDef, lookupRows, monthAmount, monthLabel, monthTxnsInit, num, sum,
+import { feeFieldsHTML } from '../fees.js';
+import { $, brokerRule, feeOn, feeRate, loanCurMonth, isManagerAmb, shtManagers, TARGET_DEFAULT_KEY, emptyBox, ils, insert, listDef, lookupRows, monthAmount, monthLabel, monthTxnsInit, num, sum,
          targetDefault, targetOwn, upsertBy, val } from '../domain.js';
 
 // ── הרשימות ──
@@ -24,7 +25,7 @@ function lookupCardHTML(l) {
   return h + '<div class="look-list">' + rows.map(function (r) {
     return '<div class="list-item" data-act="look-edit" data-k="' + esc(l.kind) + '" data-drag="' + esc(l.kind) + '" data-id="' + esc(r.client_id) + '">' +
       '<span class="grip" data-grip aria-hidden="true">⣿</span>' +
-      '<span class="list-val">' + esc(r.label) +
+      '<span class="list-val">' + esc(r.label) + (l.kind === LK_BROKER && feeOn(brokerRule(r)) ? '<small class="look-fee">' + feeRate(brokerRule(r), loanCurMonth()).p + '% לשנה' + (brokerRule(r).every === 'year' ? ', פעם בשנה' : '') + '</small>' : '') +
 '</span>' +
       // מנהל — מגן שנדלק ונכבה בלחיצה (`sht_managers`): השגריר רואה בקישור את כולם, ומי שהמייל שלו של שגריר מנהל — נכנס להגדרות
       (l.kind === LK_AMBASSADOR ? '<button class="look-admin' + (isManagerAmb(r.label) ? ' on' : '') + '" data-act="amb-mgr" data-v="' + esc(r.label) + '" aria-pressed="' + isManagerAmb(r.label) +
@@ -102,7 +103,9 @@ function lookupForm(kind, r) {
   var l = listDef(kind);
   openModal((r ? TTL_EDIT_PRE : TTL_ADD_PRE) + (l ? l.one : ''),
     '<label class="fld"><span>' + esc(l ? l.one : 'ערך') + '</span>' +
-    '<input class="inp" id="l-label" autocomplete="off" value="' + esc(r ? r.label : '') + '"></label>',
+    '<input class="inp" id="l-label" autocomplete="off" value="' + esc(r ? r.label : '') + '"></label>' +
+    // מתווך — האחוז שלו מסך הקרנות שדרכו; כל הלוואה מחושבת מחודש הלקיחה שלה
+    (kind === LK_BROKER ? feeFieldsHTML(brokerRule(r), { pct: true }) + '<div class="hint">מתוך סך הקרנות הפתוחות בהלוואות שרשומות עליו. החזר משפיע מהחודש הבא.</div>' : ''),
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (r ? '<button class="btn danger" data-act="look-del" data-id="' + esc(r.client_id) + '">מחיקה</button>' : '') +
     '<button class="btn" data-act="look-save" data-id="' + esc(r ? r.client_id : '') + '" data-k="' + esc(kind) + '" data-ksave>' + icon('save') + 'שמירה</button>');

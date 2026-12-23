@@ -11,7 +11,7 @@ import { bootRun } from '../core/boot-run.js';
 import { GAUTH_ACTIONS, gauthAccountOpen, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } from '../core/gauth.js';
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, goTake, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
-import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_EVENT, MSG_DEL_DONOR, MSG_DEL_LOAN, MSG_DEL_LOAN_MOVE, MSG_DEL_LOOKUP,
+import { KV_TABLE, LK_BROKER, MORE, MSG_BROKER_USED, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_EVENT, MSG_DEL_DONOR, MSG_DEL_LOAN, MSG_DEL_LOAN_MOVE, MSG_DEL_LOOKUP,
          MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
          TABS, APP_FIRST_MONTH, SHT_PAGE, MSG_CALL_SAVED, MSG_DELETED, MSG_GOAL_DEFAULT_SAVED, MSG_GOAL_RESET, MSG_GOAL_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_SHT_MOVED, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
@@ -27,6 +27,7 @@ import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, d
 import { formPlan, planShare, savePlan, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
+import { feeMode, feeRead, feeStepAdd, feeStepRm, feeSync } from './fees.js';
 import { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
 import { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtMethodPick, shtOpen, shtRefresh,
          shtStatusPick, shtStep, shtGiveHTML, viewShtarot } from './screens/shtarot.js';
@@ -453,6 +454,9 @@ var DOM_ACTIONS = {
   'ck-mode': ckMode,
   'fin-mode': finMode,
   'set-count': setCount,
+  'fee-mode': feeMode,
+  'fee-step-add': feeStepAdd,
+  'fee-step-rm': feeStepRm,
   'ln-win': function (el) { state.lnWin = el.dataset.k; render(); },
   'ln-win-close': function () { state.lnWin = ''; render(); },
   // מדד של סוג הלוואה בדשבורד — נפתח ונסגר בכפתור שלו
@@ -526,10 +530,13 @@ var DOM_ACTIONS = {
       .map(function (x) { return x.label; });
     if (uniqHas(others, txt)) { toast(MSG_VALUE_EXISTS, null, 'warn'); return; }
     return runSave(function () {
+      var fee = kind === LK_BROKER ? feeRead() : undefined;
+      if (fee === null) return;
       var r = id ? lookupById(id) : null;
       var row = r ? Object.assign({}, r, { label: txt, updated_at: Date.now() })
                   : { client_id: newClientId(), kind: kind, label: txt,
                       sort: lookupRows(kind).length + 1, deleted: false, deleted_at: null };
+      if (fee) row.fee = { p: fee.p, every: fee.every, month: fee.month, steps: fee.steps };
       lookupPut(row);
       return row;
     }, MSG_SAVED_OK);
@@ -537,6 +544,7 @@ var DOM_ACTIONS = {
   'look-del': function (el) {
     var r = lookupById(el.dataset.id);
     if (!r) { uiNoDialog('look-del', el.dataset.id); return; }
+    if (r.kind === LK_BROKER && state.loans.some(function (l) { return l.broker_client_id === r.client_id; })) { toast(MSG_BROKER_USED, null, 'warn'); return; }
     return ask(MSG_REMOVE_ACT, MSG_DEL_LOOKUP, MSG_REMOVE_ACT, null, null, true).then(function (yes) {
       if (!yes) return;
       // המחיקה סימון וחותמת על אותה שורה — tombKill חותם את deleted_at ברגע ה-updated_at שלה.
@@ -576,8 +584,9 @@ document.addEventListener('input', function (e) {
   if (el.dataset.inp === 'dtp-time') dtInput(el);
   if (el.dataset.inp === 'sht-q') { state.sht.q = el.value; state.sht.lim = 0; shtListRefresh(); }
   if (el.dataset.inp === 'pay-so') soSync();
-  if (el.dataset.inp === 'ck-sync') { ckSync(); intSync('p'); planSync(); }
+  if (el.dataset.inp === 'ck-sync') { ckSync(); intSync('p'); planSync(); feeSync(); }
   if (el.dataset.inp === 'plan-sync') planSync();
+  if (el.dataset.inp === 'fee') feeSync();
   if (el.dataset.inp === 'int-p') intSync('p');
   if (el.dataset.inp === 'int-t') intSync('t');
   if (el.dataset.inp === 'p-so' || el.id === 'p-amount') pSoSync();
@@ -596,6 +605,7 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'cards-aff') { state.cards.aff = el.value; cardsRefresh(); return; }
   if (el.dataset.chg === 'loans-status') { state.loansStatus = el.value; loansRefresh(); return; }
   if (el.dataset.chg === 'loans-sort') { state.loansSort = el.value; loansRefresh(); return; }
+  if (el.dataset.chg === 'fee') { feeSync(); return; }
   if (el.dataset.chg === 'fin-on') { finOn(el); return; }
   if (el.dataset.chg === 'plan-on') { planOn(el); return; }
   if (el.dataset.chg === 'sc-status') { callStatusPick(el.value); return; }
