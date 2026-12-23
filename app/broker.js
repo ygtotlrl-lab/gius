@@ -64,7 +64,7 @@ function brokerOpen(el) {
     '<div id="br-rows">' + own.sort(function (a, b) { return loanBalance(b) - loanBalance(a); }).map(function (l) { return rowHTML(l); }).join('') + '</div>' +
     '<select class="inp" id="br-add" data-chg="broker-add" aria-label="שיוך הלוואה"></select>' +
     '<div class="br-sum" id="br-sum"></div>' +
-    '<div class="hint">האחוז שלו הוא בנוסף לדמי ההתפשרות של ההלוואה עצמה, ונשאר קבוע. כשהקרן משתנה — הסכום מתעדכן לבד, מהחודש שנבחר בשינוי. הסכומים כאן — של ' + esc(monthLabel(loanCurMonth())) + '.</div>',
+    '<div class="hint">האחוז שלו הוא בנוסף לדמי ההתפשרות של ההלוואה עצמה, ונשאר קבוע. כשהקרן משתנה — הסכום מתעדכן לבד, מהחודש שנבחר בשינוי.</div>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button><button class="btn" data-act="broker-save" data-ksave>' + icon('save') + 'שמירה</button>', icon('user'));
   document.getElementById('br-add').innerHTML = addOpts();
   brokerSync();
