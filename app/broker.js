@@ -2,7 +2,7 @@
 import { readNum } from '../core/util.js';
 import { idEq } from '../core/sync.js';
 import { closeModal, esc, openModal, toast } from '../core/ui.js';
-import { MONTH_SHORT, MSG_BROKER_PCT, MSG_BROKER_VIA, TTL_BROKER } from './constants.js';
+import { MONTH_SHORT, BROKER_PARTS, MSG_BROKER_PCT, MSG_BROKER_VIA, TTL_BROKER } from './constants.js';
 import { state } from './state.js';
 import { icon } from './icons.js';
 import { feeOn, feeRate, feeRule, loanCurMonth, loanDirect, loanIsChecks, brokerRule, ils, lenderOf, loanBalance, loanBroker, loanTakenMonth, lookupById, lookupPut, sum, update, val } from './domain.js';
@@ -20,7 +20,7 @@ function viaHTML(l) {
   var f = lenderFee(l), k = l.broker_via && l.broker_via.k || '';
   if (!f || !f.v) return '';
   return '<div class="br-via"><label class="fld"><span>דמי ההתפשרות של המלווה — ' + esc(ils(f.v)) + (f.year ? ' לשנה' : ' לחודש') + '</span><select class="inp" data-bv data-chg="broker" aria-label="דמי ההתפשרות של ' + esc(lenderOf(l)) + '">' +
-      [['', 'ישירות למלווה'], ['all', 'דרך המתווך'], ['part', 'חלק למלווה, והשאר דרך המתווך']].map(function (o) {
+      [['', 'ישירות למלווה'], ['all', 'דרך המתווך'], ['part', 'הסדר — חלק למלווה, והשאר דרך המתווך']].map(function (o) {
         return '<option value="' + o[0] + '"' + (o[0] === k ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>' +
     '<label class="fld" data-bd-box><span>ישירות למלווה' + (f.year ? ', לשנה' : ', לחודש') + ' *</span><input class="inp" data-bd data-amt inputmode="decimal" data-inp="broker" value="' + esc(loanDirect(l, loanBalance(l)) || '') + '"></label>' +
     '<small data-bt></small></div>';
@@ -69,7 +69,7 @@ function brokerOpen(el) {
 }
 function brokerSync() {
   var ev = document.getElementById('br-every'); if (!ev) return;
-  var year = ev.value === 'year', tot = 0, via = 0, viaY = 0;
+  var year = ev.value === 'year', tot = 0, via = { all: 0, part: 0 }, viaY = { all: 0, part: 0 };
   document.getElementById('br-month-box').hidden = !year;
   rows().forEach(function (x) {
     var a = Math.round(loanBalance(loanOf(x.dataset.lid)) * readNum(x.querySelector('[data-bp]'), 0) / 100 / (year ? 1 : 12));
@@ -81,12 +81,14 @@ function brokerSync() {
     box.hidden = x.querySelector('[data-bv]').value !== 'part';
     x.querySelector('[data-bt]').textContent = v && v.ok ? 'דרך המתווך: ' + ils(v.v) + (v.year ? ' פעם בשנה' : ' לחודש') + (box.hidden ? '' : '. כשהקרן משתנה — שני החלקים משתנים איתה') : '';
     if (v && v.ok) bs.textContent += ' · ועוד ' + ils(v.v) + ' דרכו';
-    if (v && v.ok) { if (v.year) viaY += v.v; else via += v.v; }
+    if (v && v.ok) (v.year ? viaY : via)[v.save.k] += v.v;
   });
-  var L = [['האחוזים שלו' + (year ? ', פעם בשנה' : ''), tot]];
-  if (via) L.push(['דמי התפשרות שעוברים דרכו', via]);
-  if (viaY) L.push(['דמי התפשרות שעוברים דרכו, פעם בשנה', viaY]);
-  if (!year && via) L.push(['להעביר לו בחודש, לפי הקרן של היום', tot + via, 1]);
+  var L = [[BROKER_PARTS.pct + (year ? ', פעם בשנה' : ''), tot]];
+  ['all', 'part'].forEach(function (k) {
+    if (via[k]) L.push([BROKER_PARTS[k], via[k]]);
+    if (viaY[k]) L.push([BROKER_PARTS[k] + ', פעם בשנה', viaY[k]]);
+  });
+  if (!year && via.all + via.part) L.push(['להעביר לו בחודש, לפי הקרן של היום', tot + via.all + via.part, 1]);
   document.getElementById('br-sum').innerHTML = L.map(function (x) { return '<div' + (x[2] || L.length === 1 ? ' class="on"' : '') + '><span>' + esc(x[0]) + '</span><b>' + esc(ils(x[1])) + '</b></div>'; }).join('');
 }
 function brokerAdd(el) {

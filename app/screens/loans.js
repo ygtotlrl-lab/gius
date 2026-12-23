@@ -3,7 +3,7 @@ import { richHTML, richShow } from '../../core/rich.js';
 import { dayToday, readNum } from '../../core/util.js';
 import { pendTag } from '../../core/sync.js';
 import { amtSet, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
-import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_LENDER, LK_BROKER,
+import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
          TTL_MOVE_EDIT } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
@@ -334,16 +334,17 @@ function peopleHTML(list, cur, letters) {
   });
   return h;
 }
-// מה מעבירים למתווך החודש — האחוזים שלו, ודמי ההתפשרות של מלווים שעוברים דרכו (`broker_via`)
+// מה מעבירים למתווך החודש — אחוזים · דמי התפשרות של מלווה · הסדר (`BROKER_PARTS`), וכל רכיב מסכם את כל ההלוואות שלו
 function brokerPayHTML(own, cur) {
-  var prev = shiftMonth(cur, -1), mine = sum(own, function (l) { return loanBrokerBy(l, cur) - loanBrokerBy(l, prev); }), by = {}, L = [];
+  var prev = shiftMonth(cur, -1), v = { pct: 0, all: 0, part: 0 };
   own.forEach(function (l) {
-    var v = loanViaMonth(l, cur), k = (l.broker_via && l.broker_via.k === 'part' ? 'ההפרש אצל ' : 'דמי ההתפשרות של ') + lenderOf(l);
-    if (v > 0) { if (!by[k]) { by[k] = 0; L.push(k); } by[k] += v; }
+    v.pct += loanBrokerBy(l, cur) - loanBrokerBy(l, prev);
+    if (l.broker_via) v[l.broker_via.k] += loanViaMonth(l, cur);
   });
-  if (!L.length && !mine) return '';
-  return '<div class="br-sum ln-br-pay">' + (L.length ? [['האחוזים שלו', mine]] : []).concat(L.map(function (k) { return [k, by[k]]; })).map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(ils(x[1])) + '</b></div>'; }).join('') +
-    '<div class="on"><span>להעביר למתווך — ' + esc(monthLabel(cur)) + '</span><b>' + esc(ils(mine + sum(L, function (k) { return by[k]; }))) + '</b></div></div>';
+  var L = Object.keys(v).filter(function (k) { return v[k] > 0; });
+  if (!L.length) return '';
+  return '<div class="br-sum ln-br-pay">' + (L.length > 1 ? L : []).map(function (k) { return '<div><span>' + esc(BROKER_PARTS[k]) + '</span><b>' + esc(ils(v[k])) + '</b></div>'; }).join('') +
+    '<div class="on"><span>להעביר למתווך — ' + esc(monthLabel(cur)) + '</span><b>' + esc(ils(v.pct + v.all + v.part)) + '</b></div></div>';
 }
 function loansBodyHTML() {
   var list = loanMatches(), cur = curMonth();
