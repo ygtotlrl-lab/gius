@@ -266,10 +266,10 @@ function feeRate(r, m) {
   return s ? +s.p || 0 : r.p;
 }
 // הקרן שלפיה מחושבים דמי החודש — כמו בסוף החודש הקודם, אלא אם נבחר בשמירה «כבר מהחודש»: החזר — `fee_now` שעל התנועה;
-// ושינוי בסכום ההלוואה — `fee_base`: [{m, d}], ההפרש d חל מחודש m, ולפניו הקרן הקודמת — כך שמה שעבר אינו משתנה.
+// ושינוי בסכום ההלוואה — `fee_base`: [{m, d}], ההפרש d חל מחודש m, ולפניו הקרן הקודמת — כך שמה שעבר אינו משתנה; ובהחזר שנמחק — גם `f`, החודש שממנו הוא השפיע: ההפרש חל רק בין השניים.
 function feeBal(l, m) {
   var a = +l.amount || 0, t = loanTotal(l);
-  var base = a - sum((Array.isArray(l.fee_base) ? l.fee_base : []).filter(function (x) { return x.m > m; }), function (x) { return +x.d || 0; });
+  var base = a - sum((Array.isArray(l.fee_base) ? l.fee_base : []).filter(function (x) { return x.m > m && (!x.f || x.f <= m); }), function (x) { return +x.d || 0; });
   var paid = (m === loanTakenMonth(l) ? 0 : loanPaidGross(l, shiftMonth(m, -1))) +
     sum(loanMovesOf(l.client_id).filter(function (mv) { return mv.fee_now && loanMoveMonth(mv) === m; }), function (mv) { return mv.amount; });
   return Math.max(0, base - (t > 0 ? Math.min(a, paid * a / t) : paid));

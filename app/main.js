@@ -11,7 +11,7 @@ import { bootRun } from '../core/boot-run.js';
 import { GAUTH_ACTIONS, gauthAccountOpen, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } from '../core/gauth.js';
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, goTake, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
-import { KV_TABLE, LK_BROKER, MORE, MSG_BROKER_USED, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_EVENT, MSG_DEL_DONOR, MSG_DEL_LOAN, MSG_DEL_LOAN_MOVE, MSG_DEL_LOOKUP,
+import { KV_TABLE, LK_BROKER, MORE, MSG_BROKER_USED, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_EVENT, MSG_DEL_DONOR, MSG_DEL_LOAN, MSG_DEL_LOOKUP,
          MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
          TABS, APP_FIRST_MONTH, SHT_PAGE, MSG_CALL_SAVED, MSG_DELETED, MSG_GOAL_DEFAULT_SAVED, MSG_GOAL_RESET, MSG_GOAL_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_SHT_MOVED, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
@@ -29,7 +29,7 @@ import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, save
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
 import { brokerAdd, brokerOpen, brokerRm, brokerSave, brokerSync } from './broker.js';
 import { feeStepAdd, feeStepRm, feeSync, feeWhenPick } from './fees.js';
-import { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
+import { addLoanMove, delLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
 import { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtMethodPick, shtOpen, shtRefresh,
          shtStatusPick, shtStep, shtGiveHTML, viewShtarot } from './screens/shtarot.js';
 import { formBudget, formEvent, saveBudget, saveEvent, viewBudget } from './screens/budget.js';
@@ -470,7 +470,7 @@ var DOM_ACTIONS = {
   'loan-move-add': function (el) { return runSave(function () { return addLoanMove(el.dataset.id); }, MSG_SAVED_OK); },
   'loan-move-edit': function (el) { var m = findIn(state.loanMoves, el.dataset.id); if (m) formLoanMove(m); },
   'loan-move-save': saver(saveLoanMove, MSG_SAVED_OK),
-  'loan-move-del': function (el) { return delAsk(MSG_DEL_LOAN_MOVE, 'g_loan_moves', el.dataset.id); },
+  'loan-move-del': function (el) { return delLoanMove(el.dataset.id); },
   'event-new': function () { formEvent(null); },
   'event-edit': function (el) { var e = findIn(state.events, el.dataset.id); if (e) formEvent(e); },
   'event-save': saver(saveEvent, MSG_SAVED_OK),

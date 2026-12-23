@@ -56,12 +56,12 @@ function feeRead() {
 
 // הקרן משתנה — ממתי זה משפיע על דמי ההתפשרות: כבר מהחודש m, או רק מהחודש שאחריו. סגירה בלי בחירה — אינה שומרת
 var _when = null;
-function feeWhen(m, txt, save) {
-  _when = save;
+function feeWhen(m, txt, save, msg) {
+  _when = { fn: save, msg: msg || MSG_SAVED_OK };
   // השדה משחרר את המיקוד — שורת ההוספה מצוירת מחדש רק כשלא מקלידים בה, והסכום שנשמר היה נשאר בה
   if (document.activeElement) document.activeElement.blur();
   var opt = function (v, t, s) { return '<button type="button" data-act="fee-when" data-v="' + v + '"><span>' + esc(t) + '</span><small>' + esc(s) + '</small></button>'; };
-  openModal(TTL_FEE_WHEN, '<p class="fee-when-t">' + esc(txt) + ' ממתי לחשב לפי הקרן החדשה?</p><div class="ln-choice fee-when">' +
+  openModal(TTL_FEE_WHEN, '<p class="fee-when-t">' + esc(txt) + ' ממתי לחשב את דמי ההתפשרות לפי הקרן החדשה?</p><div class="ln-choice fee-when">' +
     opt('now', 'כבר מהחודש', 'דמי ההתפשרות של ' + monthLabel(m) + ' — לפי הקרן החדשה') +
     opt('next', 'רק מהחודש הבא', 'מ' + monthLabel(shiftMonth(m, 1)) + ', והחודש הזה נשאר כמו שהוא') + '</div>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>', icon('coins'));
@@ -69,7 +69,7 @@ function feeWhen(m, txt, save) {
 function feeWhenPick(el) {
   var f = _when, v = el.dataset.v;
   _when = null; closeModal();
-  if (f) return runSave(function () { return f(v); }, MSG_SAVED_OK);
+  if (f) return runSave(function () { return f.fn(v); }, f.msg);
 }
 
 export { feeFieldsHTML, feeRead, feeStepAdd, feeStepRm, feeSync, feeWhen, feeWhenPick };

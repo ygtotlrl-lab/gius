@@ -1,16 +1,16 @@
 // app/screens/loans.js — הלוואות
 import { richHTML, richShow } from '../../core/rich.js';
 import { dayToday, readNum } from '../../core/util.js';
-import { pendTag } from '../../core/sync.js';
-import { amtSet, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
+import { pendTag, runSave } from '../../core/sync.js';
+import { amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
-         TTL_MOVE_EDIT } from '../constants.js';
+         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
-         monthKeyOf, monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, sum, update, val } from '../domain.js';
+         monthKeyOf, monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, softDelete, sum, update, val } from '../domain.js';
 
 // תאריך מלא, או חודש בלבד כשהיום אינו ידוע.
 function loanWhen(l, k) {
@@ -411,13 +411,29 @@ function saveLoanMove(id) {
   var p = { amount: amount, move_date: nullable(val('lm-e-date')), note: nullable(val('lm-e-note')) };
   var save = function () { return update('g_loan_moves', id, p); };
   if (+m.amount === amount && (m.move_date || null) === p.move_date) return save();
-  return moveWhen(m.loan_client_id, p, save);
+  return moveWhen(m.loan_client_id, p, save, +m.amount === amount ? 'תאריך התנועה משתנה.' : 'סכום התנועה משתנה מ־' + ils(m.amount) + ' ל־' + ils(amount) + '.');
 }
 // החזר בהלוואה שיש לה דמי התפשרות — שואלים ממתי הוא משפיע עליהם; והשאר נשמר מיד
-function moveWhen(lid, p, save) {
+function moveWhen(lid, p, save, txt) {
   var l = state.loans.filter(function (x) { return x.client_id === lid; })[0];
   if (!l || !p.move_date || loanIsChecks(l) || !loanHasFee(l)) return save();
-  feeWhen(monthKeyOf(p.move_date), 'החזר של ' + ils(p.amount) + ' מקטין את הקרן.', function (w) { p.fee_now = w === 'now'; return save(); });
+  feeWhen(monthKeyOf(p.move_date), txt || (p.amount < 0 ? 'תוספת של ' + ils(-p.amount) + ' מגדילה את הקרן.' : 'החזר של ' + ils(p.amount) + ' מקטין את הקרן.'), function (w) { p.fee_now = w === 'now'; return save(); });
+}
+// מחיקת תנועה מחזירה את הקרן — ובהלוואה שיש לה דמי התפשרות, כשהתנועה כבר משפיעה עליהם, שואלים ממתי; מה שעבר אינו משתנה
+function delLoanMove(id) {
+  var m = state.loanMoves.filter(function (x) { return x.client_id === id; })[0]; if (!m) return;
+  var l = state.loans.filter(function (x) { return x.client_id === m.loan_client_id; })[0], now = loanCurMonth();
+  var fee = !!l && !loanIsChecks(l) && loanHasFee(l), mk = m.move_date ? monthKeyOf(m.move_date) : '';
+  var from = mk && !m.fee_now ? shiftMonth(mk, 1) : mk, asks = fee && from <= now;
+  return ask(MSG_DELETE_ACT, MSG_DEL_LOAN_MOVE + (fee && !asks ? MSG_DEL_MOVE_NOFEE : ''), MSG_DELETE_ACT, null, null, true).then(function (yes) {
+    if (!yes) return;
+    if (!asks) return runSave(function () { return softDelete('g_loan_moves', id); }, MSG_DELETED);
+    feeWhen(now, 'מחיקת ' + (m.amount < 0 ? 'התוספת של ' + ils(-m.amount) + ' מקטינה' : 'ההחזר של ' + ils(m.amount) + ' מגדילה') + ' את הקרן.', function (w) {
+      var till = w === 'now' ? now : shiftMonth(now, 1), t = loanTotal(l), d = t > 0 ? m.amount * (+l.amount || 0) / t : +m.amount;
+      if (till > from) update('g_loans', l.client_id, { fee_base: (Array.isArray(l.fee_base) ? l.fee_base : []).concat([{ f: from, m: till, d: d }]) });
+      return softDelete('g_loan_moves', id);
+    }, MSG_DELETED);
+  });
 }
 
 // תנועה — סכום (חובה, לא אפס; שלילי מגדיל את היתרה), תאריך (ברירת המחדל — היום) והערה.
@@ -864,11 +880,11 @@ function saveLoan(id, when) {
   }
   var d = was ? amount - (+was.amount || 0) : 0, now = loanCurMonth();
   if (d && loanHasFee(was) && loanHasFee(Object.assign({}, was, row)) && loanTakenMonth(row) <= now) {
-    if (!when) { feeWhen(now, 'סכום הקרן משתנה מ־' + ils(was.amount) + ' ל־' + ils(amount) + '.', function (w) { return saveLoan(id, w); }); return; }
+    if (!when) { feeWhen(now, 'הקרן ' + (d > 0 ? 'גדלה' : 'קטנה') + ' מ־' + ils(was.amount) + ' ל־' + ils(amount) + '.', function (w) { return saveLoan(id, w); }); return; }
     row.fee_base = (Array.isArray(was.fee_base) ? was.fee_base : []).concat([{ m: when === 'now' ? now : shiftMonth(now, 1), d: d }]);
   }
   // «שמירה» סוגרת את החלון — בעריכה ובהלוואה חדשה (התנועות — בפתיחה הבאה)
   return (id ? update('g_loans', id, row) : insert('g_loans', row)).then(function (r) { state.loansOpen = null; return r; });
 }
 
-export { addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans };
+export { delLoanMove, addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans };
