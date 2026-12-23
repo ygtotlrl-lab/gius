@@ -541,6 +541,7 @@ create table if not exists public.g_loans (
   broker_pct numeric,
   broker_via jsonb,
   fee_base jsonb,
+  fee_at bigint,
   constraint g_loans_pkey PRIMARY KEY (client_id),
   constraint g_loans_check_count_check CHECK (((check_count IS NULL) OR (check_count > 0))),
   constraint g_loans_first_check_month_check CHECK (((first_check_month IS NULL) OR (first_check_month ~ '^\d{4}-\d{2}$'::text))),
@@ -561,6 +562,11 @@ create table if not exists public.g_loans (
   constraint g_loans_status_check CHECK (((status IS NULL) OR (status = ANY (ARRAY['נמסר'::text, 'לטיפול'::text, 'להגשה'::text, 'בהתראה'::text])))),
   constraint g_loans_taken_month_check CHECK (((taken_month IS NULL) OR (taken_month ~ '^\d{4}-(0[1-9]|1[0-2])$'::text))),
   constraint g_loans_taken_one_check CHECK (((taken_date IS NULL) OR (taken_month IS NULL))),
+  constraint g_loans_kind_req CHECK ((deleted OR (kind IS NOT NULL))),
+  constraint g_loans_via_req CHECK ((deleted OR (kind <> 'long'::text) OR (repay_via IS NOT NULL))),
+  constraint g_loans_checks_req CHECK ((deleted OR (kind <> 'checks'::text) OR ((check_count IS NOT NULL) AND ((check_amount IS NOT NULL) OR (check_amounts IS NOT NULL))))),
+  constraint g_loans_settle_req CHECK ((deleted OR (settle_pct IS NULL) OR ((settle_every IS NOT NULL) AND (repay_total IS NULL) AND (settle_amount IS NULL)))),
+  constraint g_loans_broker_req CHECK ((deleted OR (broker_pct IS NULL) OR (broker_client_id IS NOT NULL))),
   constraint g_loans_lender_req CHECK ((deleted OR (lender <> ''::text)))
 );
 
@@ -578,6 +584,7 @@ create table if not exists public.g_loan_moves (
   deleted_by text,
   move_date date,
   fee_now boolean,
+  fee_at bigint,
   constraint g_loan_moves_pkey PRIMARY KEY (client_id),
   constraint g_loan_moves_loan_fk FOREIGN KEY (loan_client_id) REFERENCES g_loans(client_id) ON DELETE RESTRICT,
   constraint g_loan_moves_amount_check CHECK ((amount > (0)::numeric))
@@ -1158,6 +1165,49 @@ begin
 end $$;
 revoke all on function public.g_loans_done_check() from public, anon, authenticated;
 
+
+-- שדות החובה של טופס ההלוואה וטופס התנועה (שורה 228 בטבלת התשתית) — מה ש-check אינו יכול לנסח:
+-- שדה שבשורות ישנות הוא ריק — חובה בשורה חדשה, וערך שיש אינו נמחק; ושינוי בקרן של הלוואה שיש לה דמי התפשרות — רק עם התשובה ממתי הוא משפיע:
+-- `fee_now` בתנועה, `fee_base` בהלוואה, ובכל תשובה `fee_at` חדש. upsert על שורה קיימת מפעיל קודם את ההוספה — ולכן שורה קיימת נבדקת רק בעדכון.
+create or replace function public.g_loans_req_trg() returns trigger language plpgsql set search_path = '' as $$
+declare ins boolean := tg_op = 'INSERT';
+begin
+  if ins and exists (select 1 from public.g_loans x where x.client_id = new.client_id) then return new; end if;
+  if new.deleted then return new; end if;
+  if coalesce(new.amount, 0) <= 0 and (ins or old.amount > 0) then
+    raise exception 'הלוואה: סכום הוא חובה' using errcode = '23514'; end if;
+  if new.taken_date is null and new.taken_month is null and (ins or old.taken_date is not null or old.taken_month is not null) then
+    raise exception 'הלוואה: תאריך לקיחה או חודש לקיחה הוא חובה' using errcode = '23514'; end if;
+  if new.status is null and (ins or old.status is not null) then
+    raise exception 'הלוואה: סטטוס הוא חובה' using errcode = '23514'; end if;
+  if new.kind = 'checks' and new.first_check_month is null and (ins or old.kind <> 'checks' or old.first_check_month is not null) then
+    raise exception 'הלוואה בצ׳קים: החודש הראשון הוא חובה' using errcode = '23514'; end if;
+  if not ins and not old.deleted and new.amount is distinct from old.amount and new.fee_at is not distinct from old.fee_at
+     and ((old.kind = 'long' and old.settle_pct > 0) or (old.broker_client_id is not null and old.broker_pct > 0))
+     and ((new.kind = 'long' and new.settle_pct > 0) or (new.broker_client_id is not null and new.broker_pct > 0)) then
+    raise exception 'שינוי בקרן של הלוואה שיש לה דמי התפשרות: חובה לשאול את המשתמש ממתי הוא משפיע עליהם — כבר מהחודש או רק מהחודש הבא — ולרשום ב-fee_base (כמו feeWhen ב-app/fees.js) וב-fee_at' using errcode = '23514'; end if;
+  return new;
+end $$;
+create or replace function public.g_loan_moves_req_trg() returns trigger language plpgsql set search_path = '' as $$
+declare ins boolean := tg_op = 'INSERT'; l public.g_loans;
+begin
+  if ins and exists (select 1 from public.g_loan_moves x where x.client_id = new.client_id) then return new; end if;
+  if ins and new.deleted then return new; end if;
+  if not new.deleted and new.move_date is null and (ins or old.move_date is not null) then
+    raise exception 'תנועה בהלוואה: תאריך הוא חובה' using errcode = '23514'; end if;
+  if not ins and new.deleted = old.deleted and new.amount = old.amount and new.move_date is not distinct from old.move_date then return new; end if;
+  select * into l from public.g_loans x where x.client_id = new.loan_client_id;
+  if not found or l.deleted or l.kind = 'checks' or not coalesce(l.settle_pct > 0 or (l.broker_client_id is not null and l.broker_pct > 0), false) then return new; end if;
+  if new.fee_at is null or (not ins and new.fee_at is not distinct from old.fee_at) then
+    raise exception 'החזר בהלוואה שיש לה דמי התפשרות — הוספה, שינוי או מחיקה: חובה לשאול את המשתמש ממתי הוא משפיע עליהם — כבר מהחודש או רק מהחודש הבא — ולרשום ב-fee_now (במחיקה — ב-fee_base של ההלוואה, כמו delLoanMove ב-app/screens/loans.js) וב-fee_at' using errcode = '23514'; end if;
+  return new;
+end $$;
+revoke all on function public.g_loans_req_trg() from public, anon, authenticated;
+revoke all on function public.g_loan_moves_req_trg() from public, anon, authenticated;
+drop trigger if exists b_req on public.g_loans;
+create trigger b_req before insert or update on public.g_loans for each row execute function public.g_loans_req_trg();
+drop trigger if exists b_req on public.g_loan_moves;
+create trigger b_req before insert or update on public.g_loan_moves for each row execute function public.g_loan_moves_req_trg();
 
 create or replace function public.g_loans_done_trg()
 returns trigger language plpgsql security definer set search_path to 'public' as $$
