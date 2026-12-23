@@ -134,7 +134,7 @@ function colHTML(m, bars, max, tgt, big, extra) {
 function indexHTML(all, o) {
   var start = loanDebt(shiftMonth(APP_FIRST_MONTH, -1), o.kind), now = all.length ? all[all.length - 1][o.key] : start, ch = now - start;
   var maxB = 1, maxD = 1;
-  all.forEach(function (f) { o.bars(f).forEach(function (x) { maxB = Math.max(maxB, x.v); }); maxD = Math.max(maxD, f[o.key], start); });
+  all.forEach(function (f) { o.bars(f).forEach(function (x) { maxB = Math.max(maxB, x.full > x.v ? x.full : x.v); }); maxD = Math.max(maxD, f[o.key], start); });
   maxB *= 2.1; // העמודות בחצי התחתון, והקו מעליהן
   var dv = function (v) { return Math.round((0.55 + 0.4 * Math.min(1, v / maxD)) * 1000) / 1000; };
   // נקודת ההתחלה — «תחילת <החודש הראשון>», החוב בסוף החודש שלפניו: הקו מתחיל מאותה נקודה שממנה נמדדת הכותרת,
@@ -171,10 +171,10 @@ function chgTxt(all, key, kind) {
   var c = (all.length ? all[all.length - 1][key] : 0) - loanDebt(shiftMonth(APP_FIRST_MONTH, -1), kind);
   return (c > 0 ? 'עלה ' : c < 0 ? 'ירד ' : 'ללא שינוי ') + (c ? kShort(Math.abs(c)) : '');
 }
-// עלויות המימון — עמודה אחת: הכהה בתחתיתה — היתר עסקה, והחיוור מעליו — דמי התפשרות; התווית — הסך
-function fin(interest, total) { return { v: interest, full: total, cls: 'int', lbl: 'היתר עסקה', sumLbl: true }; }
+// עלויות המימון — עמודה אחת: הכהה בתחתיתה — דמי התפשרות, והחיוור מעליו — היתר עסקה; התווית — הסך
+function fin(settle, total) { return { v: settle, full: total, cls: 'int', lbl: 'דמי התפשרות', sumLbl: true }; }
 // המקרא — שורה אחת, וסימון עלויות המימון (הכהה והחיוור) בה, כאחד הפריטים
-var FIN_NOTE = '<span class="fl-lg-fin"><i class="fl-sw int"></i>עלויות מימון — הכהה: היתר עסקה · החיוור: דמי התפשרות</span>';
+var FIN_NOTE = '<span class="fl-lg-fin"><i class="fl-sw int"></i>עלויות מימון — הכהה: דמי התפשרות · החיוור: היתר עסקה</span>';
 function lg(items) {
   return '<div class="fl-legend"><div class="fl-lg">' + items.map(function (x) { return '<span><i class="' + x[0] + '"></i>' + esc(x[1]) + '</span>'; }).join('') + FIN_NOTE + '</div></div>';
 }
@@ -206,9 +206,9 @@ function indicesHTML(all) {
   var debtLine = ['debt', 'החוב'];
   var kinds = [
     { k: 'long', key: 'debtLong', title: 'הלוואות בהסדר או תאריך',
-      bars: function (f) { return [fin(f.intLong, f.finLong), { v: f.long, cls: 'loan', lbl: 'הלוואות' }, { v: f.repLong, cls: 'rep', lbl: 'החזרים' }]; } },
+      bars: function (f) { return [fin(f.setLong, f.finLong), { v: f.long, cls: 'loan', lbl: 'הלוואות' }, { v: f.repLong, cls: 'rep', lbl: 'החזרים' }]; } },
     { k: 'inst', key: 'debtInst', title: 'הלוואות בהחזר צ׳קים',
-      bars: function (f) { return [fin(f.intInst, f.finInst), { v: f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repInst, cls: 'rep', lbl: 'החזרים' }]; } }];
+      bars: function (f) { return [fin(f.setInst, f.finInst), { v: f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repInst, cls: 'rep', lbl: 'החזרים' }]; } }];
   var open = state.ixOpen || {};
   // שני כפתורים בשורה אחת, כמו «גרף הלוואות» ו«תאריכי פירעון» בהלוואות; לחיצה פותחת את המדד של הסוג מתחת לשורה
   var btns = '<div class="ln-wbtns ix-kbtns">' + kinds.map(function (x) {
@@ -223,7 +223,7 @@ function indicesHTML(all) {
   }).join('');
   // הכותרת — כמו במדד החודש: חץ בצבע וכמה החוב עלה או ירד, מתחילת החודש הראשון (נקודת ההתחלה של הקו)
   return indexHTML(all, { key: 'debt', title: 'מדד החוב הכללי', name: 'החוב', since: 'מתחילת ' + ixSince(), after: '<div class="ix-dots2">' + ixDots('', ixSumHTML(all)) + ixDots('', ixAvgHTML(all)) + '</div>' + subs,
-      bars: function (f) { return [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.interest, f.finance),
+      bars: function (f) { return [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.settle, f.finance),
                                    { v: f.long + f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repaid, cls: 'rep', lbl: 'החזרים' }]; },
       legend: lg([['inc', 'הכנסות'], ['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], debtLine]) });
 }
@@ -232,7 +232,7 @@ function indicesHTML(all) {
 // והסכום מעליה; ומעליהן קו החוב, פרוס לכל הרוחב — מהחוב בתחילת החודש (שמאל) עד החוב בסופו (ימין), כמו הזמן במדד הכללי ──
 function monthIxHTML(m) {
   var f = flowOf(m), start = loanDebt(shiftMonth(m, -1)), end = f.debt, ch = end - start;
-  var bars = [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.interest, f.finance),
+  var bars = [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.settle, f.finance),
               { v: f.long + f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repaid, cls: 'rep', lbl: 'החזרים' }];
   var maxB = 1;
   bars.forEach(function (x) { maxB = Math.max(maxB, x.full > x.v ? x.full : x.v); });
@@ -246,7 +246,7 @@ function monthIxHTML(m) {
   var cols = bars.map(function (x) {
     var tot = x.full > x.v ? x.full : x.v, h = hFr(tot, maxB);
     var bar = x.full > x.v
-      ? '<span class="fl-bar ghost ' + x.cls + '" style="--v:' + h + '" title="' + esc('עלויות מימון ' + ils(x.full) + ' · היתר עסקה ' + ils(x.v)) + '"><span class="fl-solid" style="--s:' + hFr(x.v, x.full) + '"></span></span>'
+      ? '<span class="fl-bar ghost ' + x.cls + '" style="--v:' + h + '" title="' + esc('עלויות מימון ' + ils(x.full) + ' · דמי התפשרות ' + ils(x.v) + ' · היתר עסקה ' + ils(x.full - x.v)) + '"><span class="fl-solid" style="--s:' + hFr(x.v, x.full) + '"></span></span>'
       : '<span class="fl-bar ' + x.cls + '" style="--v:' + h + '" title="' + esc(x.lbl + ' ' + ils(x.v)) + '"></span>';
     return '<div class="ixm-c"><div class="ixm-p"><span class="fl-vals" style="--v:' + h + '"><b class="' + x.cls + '">' + esc(kShort(tot)) + '</b></span>' + bar + '</div>' +
       '<span class="ixm-l">' + esc(x.cls === 'int' ? 'עלויות מימון' : x.lbl) + '</span></div>';

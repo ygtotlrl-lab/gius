@@ -314,7 +314,7 @@ function loanFlow(mk, fc) {
     f['int' + k] += loanInterestBy(l, mk) - loanInterestBy(l, prev);
     f['set' + k] += loanSettleBy(l, mk) - loanSettleBy(l, prev);
   });
-  // עלויות המימון — היתר עסקה (כהה בגרפים) ודמי התפשרות (חיוור)
+  // עלויות המימון — דמי התפשרות (כהה בגרפים, למטה) והיתר עסקה (חיוור, מעליו)
   f.interest = f.intLong + f.intInst; f.settle = f.setLong + f.setInst;
   f.finLong = f.intLong + f.setLong; f.finInst = f.intInst + f.setInst; f.finance = f.interest + f.settle;
   f.added = f.long + f.inst; f.repaid = f.repLong + f.repInst; f.net = f.added - f.repaid;
