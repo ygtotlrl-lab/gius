@@ -9,7 +9,7 @@ import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { dayToday } from '../../core/util.js';
 import { donorName, emptyBox, gSortGroups, gSortTxns, ils, loanDebt, loanFlow, monthAmount, monthLabel, monthTxnsInit,
-         assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetBonus, targetFor, txnSoLabel, txnWhen } from '../domain.js';
+         assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetBonus, targetDefault, txnSoLabel, txnWhen } from '../domain.js';
 
 // הסף בהודעת המומנטום הוא «גדול או שווה» — «גדול» משנה בשקט את ההודעה בקצה הטווח.
 function momentumMsg(pct) {
@@ -94,7 +94,7 @@ function tasksHTML() {
 function flowOf(m) {
   var f = loanFlow(m);
   f.inc = sum(monthTxnsInit(m), monthAmount);
-  f.tgt = targetFor(m);
+  f.tgt = targetDefault();
   f.debt = loanDebt(m); f.debtLong = loanDebt(m, 'long'); f.debtInst = loanDebt(m, 'inst');
   f.netUp = Math.max(0, f.net); f.netBack = Math.max(0, -f.net);
   return f;
@@ -270,7 +270,7 @@ function viewDash() {
   var m = state.month;
   var txns = monthTxnsInit(m);
   var collected = sum(txns, monthAmount);
-  var target = targetFor(m);
+  var target = targetDefault();
   var remaining = Math.max(0, target - collected);
   var pct = target > 0 ? collected / target * 100 : 0;
   var goal = targetBonus(), bon = bonusOf(collected, target, goal);

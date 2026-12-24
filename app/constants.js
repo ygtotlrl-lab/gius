@@ -192,7 +192,6 @@ var MSG_SHT_LINK_COPIED = 'הקישור האישי הועתק';
 var MSG_SHT_LINK_FAIL = 'ההעתקה נכשלה — נסה שוב';
 // דף השגרירים — בריפו הדפים הציבוריים (dapim), ולא באפליקציה: מי שמקבל קישור אינו מגיע לאפליקציה.
 var SHT_PAGE_URL = 'https://ygtotlrl-lab.github.io/dapim/shtarot/';
-var MSG_MONTH_GOAL = 'יעד חודשי';
 
 // ── עמידות אחסון מקומי ──
 var KV_TABLE = 'g_settings';
@@ -200,7 +199,7 @@ var KV_TABLE = 'g_settings';
 // ── PUSH_CFG ──
 // הסדר שומר על המפתח הזר — כרטיסים לפני התחייבויות ושורות תכנית, התחייבויות לפני תשלומים, והלוואות לפני תנועותיהן;
 // אנשי השטרות אחרי הכרטיסים ולפני שיחותיהם, והקישורים האישיים אחרי הרשימות.
-var PUSH_TABLES = ['g_donors', 'g_dates', 'g_pledges', 'g_txns', 'g_plan_items', 'g_tasks', 'g_targets',
+var PUSH_TABLES = ['g_donors', 'g_dates', 'g_pledges', 'g_txns', 'g_plan_items', 'g_tasks',
                    'g_notes', 'g_lookups', 'g_loans', 'g_loan_moves', 'g_events', 'g_budget_items',
                    'g_shtar_people', 'g_shtar_calls', KV_TABLE, 'g_shtar_links'];
 
@@ -213,7 +212,6 @@ var TABLES = [
   { t: 'g_txns',         key: 'client_id', soft: true },
   { t: 'g_plan_items',   key: 'client_id', soft: true },
   { t: 'g_tasks',        key: 'client_id', soft: true },
-  { t: 'g_targets',      key: 'client_id', soft: true },
   { t: 'g_notes',        key: 'client_id', soft: true },
   { t: 'g_loans',        key: 'client_id', soft: true },
   { t: 'g_loan_moves',   key: 'client_id', soft: true },
@@ -269,8 +267,6 @@ var MSG_TASK_SAVED = 'המשימה נשמרה';
 var MSG_CALL_SAVED = 'השיחה נשמרה';
 var MSG_SHT_MOVED = 'הועבר';
 var MSG_REMOVED = 'הוסר';
-var MSG_GOAL_SAVED = 'היעד נשמר';
-var MSG_GOAL_RESET = 'החודש חזר ליעד הקבוע';
 var MSG_GOAL_DEFAULT_SAVED = 'היעד הקבוע נשמר';
 var MSG_GOAL_BONUS_SAVED = 'יעד הבונוס נשמר';
 
@@ -279,8 +275,8 @@ export { TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, M
          MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_STAR_B, MSG_SHT_STAR_T, MSG_SHT_PICK, MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_PAGE_URL, SHT_RETRY_MS, SHT_STATUS,
          METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_FIRST, MSG_SO_FIRST_OVER, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_DONOR, MSG_DEL_EVENT, MSG_NEED_EVENT_NAME, MSG_DEL_LOAN, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, MSG_NEED_MOVE_DATE, MSG_NEED_MOVE_AMOUNT,
          MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,
-         MSG_DEL_TASK, MSG_DONOR_CREATED, MSG_MONTH_GOAL, MSG_NEED_DATE,
+         MSG_DEL_TASK, MSG_DONOR_CREATED, MSG_NEED_DATE,
          APP_FIRST_MONTH, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MSG_PICK_DATE, MSG_NO_PHONE, MSG_PHONE_PRE, MSG_PHONE_NUM, MSG_PHONE_IL, MSG_NEED_ITEM, MSG_NEED_NAME, LOAN_KINDS, MONTH_SHORT, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_CK_SUM_PRE, MSG_LOAN_KIND, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_LENDER, MSG_NEED_TITLE, MSG_NEED_VALUE, MSG_PICK_AMB, MSG_PICK_DONOR,
          MSG_PICK_TYPE, MSG_PLEDGE_NO_AMB, MSG_PICK_VALID_MONTH, MSG_VALUE_EXISTS, NOTE_COLORS, PLAN_KINDS,
          PUSH_TABLES, STAGES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES, TABS,
-         TTL_MORE, TTL_EVENT_EDIT, TTL_EVENT_NEW, TTL_EXP_EDIT, TTL_EXP_NEW, TTL_MOVE_EDIT, TTL_LOAN_EDIT, TTL_LOAN_NEW, TTL_EDIT_PRE, TTL_ADD_PRE, TTL_GOAL_DEFAULT, TTL_GOAL_BONUS, MSG_GOAL_BONUS_SAVED, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW, TTL_PAY_EDIT, TTL_PAY_NEW, TTL_PLAN_EDIT, TTL_PLAN_NEW, TTL_TASK_EDIT, TTL_TASK_NEW, TTL_CALL_EDIT, TTL_SHT_EDIT, TTL_SHT_NEW, MSG_SHT_CLEARED, MSG_SHT_CLEARED_PRE, MSG_SHT_CLEARED_Q, MSG_SHT_CLEARED_OK, MSG_SHT_DUP_Q, MSG_SAVE_ACT, MSG_DELETED, MSG_SAVED_OK, MSG_TASK_SAVED, MSG_CALL_SAVED, MSG_SHT_MOVED, MSG_REMOVED, MSG_GOAL_SAVED, MSG_GOAL_RESET, MSG_GOAL_DEFAULT_SAVED };
+         TTL_MORE, TTL_EVENT_EDIT, TTL_EVENT_NEW, TTL_EXP_EDIT, TTL_EXP_NEW, TTL_MOVE_EDIT, TTL_LOAN_EDIT, TTL_LOAN_NEW, TTL_EDIT_PRE, TTL_ADD_PRE, TTL_GOAL_DEFAULT, TTL_GOAL_BONUS, MSG_GOAL_BONUS_SAVED, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW, TTL_PAY_EDIT, TTL_PAY_NEW, TTL_PLAN_EDIT, TTL_PLAN_NEW, TTL_TASK_EDIT, TTL_TASK_NEW, TTL_CALL_EDIT, TTL_SHT_EDIT, TTL_SHT_NEW, MSG_SHT_CLEARED, MSG_SHT_CLEARED_PRE, MSG_SHT_CLEARED_Q, MSG_SHT_CLEARED_OK, MSG_SHT_DUP_Q, MSG_SAVE_ACT, MSG_DELETED, MSG_SAVED_OK, MSG_TASK_SAVED, MSG_CALL_SAVED, MSG_SHT_MOVED, MSG_REMOVED, MSG_GOAL_DEFAULT_SAVED };

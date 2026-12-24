@@ -435,7 +435,6 @@ function applyMirrorToState() {
   state.txns    = liveRows('g_txns');
   state.plan    = liveRows('g_plan_items');
   state.tasks   = liveRows('g_tasks');
-  state.targets = liveRows('g_targets');
   state.notes   = liveRows('g_notes');
   state.loans   = liveRows('g_loans');
   state.loanMoves = liveRows('g_loan_moves');
@@ -741,7 +740,7 @@ function txnWhen(t) {
   return t.txn_month ? monthLabel(t.txn_month) : 'לפני המעבר';
 }
 
-// היעד הקבוע — מפתח בטבלת ההגדרות, וחל על כל חודש שאין לו יעד משלו.
+// היעד הקבוע — מפתח בטבלת ההגדרות, וחל על כל חודש.
 var TARGET_DEFAULT_KEY = 'target_default';
 
 function targetDefault() {
@@ -754,11 +753,6 @@ var TARGET_BONUS_KEY = 'target_bonus';
 function targetBonus() {
   var r = findRow(liveRows(KV_TABLE), 'key', TARGET_BONUS_KEY);
   return r ? num(r.value) : 0;
-}
-
-function targetOwn(m) {
-  for (var i = 0; i < state.targets.length; i++) if (state.targets[i].target_month === m) return state.targets[i];
-  return null;
 }
 
 // ערך JSON מטבלת ההגדרות — מפתח אחד, ובלעדיו (או בערך פגום) — ברירת המחדל
@@ -782,8 +776,6 @@ function assigneeList() {
   return Array.isArray(v) ? v.filter(function (x) { return x && x.name; }) : [];
 }
 function assigneeNames() { return assigneeList().map(function (x) { return x.name; }); }
-
-function targetFor(m) { var t = targetOwn(m); return t ? num(t.amount) : targetDefault(); }
 
 // «בפועל» בשורת תכנית — התשלומים של הכרטיס שנספרים בחודש התכנית (`monthTxnsInit`); נגזר ואינו מוקלד.
 function planActual(it) {
@@ -978,4 +970,4 @@ export { feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loa
          lookupPut, lookupRows, mirrorHasData, monthAmount, monthKeyOf, monthLabel, monthTxns, monthTxnsInit, nextSort, nullable,
          nowISO, num, ok, pendRowKey, planActual, planGroup, planPaid, planOfMonth, pledgeById, pledgeStatus, pledgesOfDonor,
          rowPendingKey, selectHTML, shiftMonth, softDelete, statusClass, stripRows, sum, syncNow,
-         tableMeta, TARGET_BONUS_KEY, TARGET_DEFAULT_KEY, targetBonus, txnSoLabel, txnWhen, targetDefault, targetFor, targetOwn, txnsOfDonor, txnsOfPledge, uniqSorted, update, upsertBy, val, viewBare };
+         tableMeta, TARGET_BONUS_KEY, TARGET_DEFAULT_KEY, targetBonus, txnSoLabel, txnWhen, targetDefault, txnsOfDonor, txnsOfPledge, uniqSorted, update, upsertBy, val, viewBare };

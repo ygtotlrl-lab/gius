@@ -1,12 +1,12 @@
 // app/screens/settings.js — ההגדרות: שבע הרשימות והיעד החודשי
 import { dragDef, esc, lookupDragApply, lookupSeed, openModal, toast } from '../../core/ui.js';
 import { readNum } from '../../core/util.js';
-import { KV_TABLE, LISTS, LK_AMBASSADOR, LK_BROKER, MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, SHT_PAGE_URL, MSG_AMOUNT_POSITIVE, MSG_MONTH_GOAL, MSG_PICK_VALID_MONTH, TTL_ADD_PRE, TTL_EDIT_PRE, TTL_GOAL_BONUS, TTL_GOAL_DEFAULT } from '../constants.js';
+import { KV_TABLE, LISTS, LK_AMBASSADOR, LK_BROKER, MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, SHT_PAGE_URL, MSG_AMOUNT_POSITIVE, TTL_ADD_PRE, TTL_EDIT_PRE, TTL_GOAL_BONUS, TTL_GOAL_DEFAULT } from '../constants.js';
 import { gauthCardHTML } from '../../core/gauth.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { $, isManagerAmb, shtManagers, TARGET_BONUS_KEY, targetBonus, TARGET_DEFAULT_KEY, emptyBox, ils, insert, listDef, lookupRows, monthAmount, monthLabel, monthTxnsInit, num, sum,
-         targetDefault, targetOwn, upsertBy, val } from '../domain.js';
+import { $, isManagerAmb, shtManagers, TARGET_BONUS_KEY, targetBonus, TARGET_DEFAULT_KEY, emptyBox, ils, insert, listDef, lookupRows,
+         targetDefault, upsertBy, val } from '../domain.js';
 
 // ── הרשימות ──
 // רשימה שעוד לא נזרעה מוצגת מנקודת הפתיחה, במזהים שהזריעה תיתן לה — עריכה וגרירה זורעות קודם.
@@ -74,30 +74,18 @@ function ambMgrToggle(label) {
   return upsertBy(KV_TABLE, { key: 'sht_managers', value: JSON.stringify(cur) });
 }
 
+function goalRow(act, label, n) {
+  return '<div class="row" data-act="' + act + '"><div class="main"><b>' + label + '</b></div>' +
+    '<div class="end">' + (n > 0 ? ils(n) : '— לא הוגדר —') + '</div>' +
+    '<button class="btn ghost sm ic" data-act="' + act + '" aria-label="עריכת ' + label + '">' + icon('edit') + '</button></div>';
+}
+
 function viewSettings() {
   var h = '<div class="grid2">' + LISTS.map(lookupCardHTML).join('') + '</div>';
 
-  // ── היעד החודשי ──
-  // יעד קבוע לכל החודשים, וחודש שנקבע לו יעד משלו — גובר עליו.
-  var dflt = targetDefault(), bonus = targetBonus();
-  var tg = state.targets.slice().sort(function (a, b) { return a.target_month < b.target_month ? 1 : -1; });
+  // ── היעד החודשי — אחד לכל החודשים ──
   h += '<section class="card"><h2>יעד חודשי</h2>' +
-    '<div class="row" data-act="target-default">' +
-      '<div class="main"><b>יעד קבוע</b><small>חל על כל חודש שאין לו יעד משלו</small></div>' +
-      '<div class="end">' + (dflt > 0 ? ils(dflt) : '— לא הוגדר —') + '</div></div>' +
-    '<div class="row" data-act="target-bonus">' +
-      '<div class="main"><b>יעד בונוס</b><small>מעבר ליעד החודש — נפתח בדשבורד כשעומדים ביעד</small></div>' +
-      '<div class="end">' + (bonus > 0 ? ils(bonus) : '— לא הוגדר —') + '</div></div>' +
-    '<div class="sec-t tg-own">חודשים עם יעד משלהם<span class="cnt">' + tg.length + '</span>' +
-      '<button class="btn sm" data-act="target-set">' + icon('plus') + 'יעד לחודש</button></div>';
-  if (!tg.length) h += '<div class="hint">אין עדיין יעד לחודש מסוים — כל החודשים ביעד הקבוע</div>';
-  else h += tg.map(function (t) {
-    var got = sum(monthTxnsInit(t.target_month), monthAmount);
-    var pct = num(t.amount) > 0 ? got / num(t.amount) * 100 : 0;
-    return '<div class="row" data-act="target-set" data-month="' + esc(t.target_month) + '">' +
-      '<div class="main"><b>' + esc(monthLabel(t.target_month)) + '</b><small>נגבה ' + ils(got) + ' · ' + pct.toFixed(0) + '%</small></div>' +
-      '<div class="end">' + ils(t.amount) + '<small>יעד</small></div></div>';
-  }).join('');
+    goalRow('target-default', 'יעד קבוע', targetDefault()) + goalRow('target-bonus', 'יעד בונוס', targetBonus());
   return h + '</section>' + gauthCardHTML();
 }
 
@@ -111,26 +99,6 @@ function lookupForm(kind, r) {
     (r ? '<button class="btn danger" data-act="look-del" data-id="' + esc(r.client_id) + '">מחיקה</button>' : '') +
     '<button class="btn" data-act="look-save" data-id="' + esc(r ? r.client_id : '') + '" data-k="' + esc(kind) + '" data-ksave>' + icon('save') + 'שמירה</button>');
   var inp = $('#l-label'); if (inp) inp.focus();
-}
-
-function formTarget(month) {
-  var m = month || state.month, own = targetOwn(m);
-  openModal(MSG_MONTH_GOAL,
-    '<div class="f2">' +
-      '<label class="fld"><span>חודש *</span><input class="inp" type="month" id="tg-month" value="' + esc(m) + '"></label>' +
-      '<label class="fld"><span>סכום יעד *</span><input class="inp" data-amt id="tg-amount" inputmode="decimal" value="' + (own ? num(own.amount) : '') + '"></label>' +
-    '</div>' +
-    '<div class="hint">היעד הקבוע: ' + ils(targetDefault()) + '. יעד שנקבע כאן חל על החודש הזה בלבד.</div>',
-    '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
-    (own ? '<button class="btn danger" data-act="target-clear" data-id="' + esc(own.client_id) + '">חזרה ליעד הקבוע</button>' : '') +
-    '<button class="btn" data-act="target-save" data-ksave>' + icon('save') + 'שמירה</button>', icon('target'));
-}
-
-function saveTarget() {
-  var m = val('tg-month');
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) { toast(MSG_PICK_VALID_MONTH, null, 'warn'); return; }
-  // המזהה הוא החודש — שני מכשירים שקובעים את אותו חודש מגיעים לאותה שורה.
-  return upsertBy('g_targets', { client_id: m, target_month: m, amount: readNum($('#tg-amount'), 0), deleted: false, deleted_at: null });
 }
 
 function formTargetDefault() {
@@ -149,8 +117,7 @@ function saveTargetDefault() {
 // יעד הבונוס — ריק מבטל אותו
 function formTargetBonus() {
   openModal(TTL_GOAL_BONUS,
-    '<label class="fld"><span>סכום</span><input class="inp" data-amt id="tgb-amount" inputmode="decimal" value="' + (targetBonus() || '') + '"></label>' +
-    '<div class="hint">מעבר ליעד החודש, בכל חודש. ריק — בלי יעד בונוס.</div>',
+    '<label class="fld"><span>סכום</span><input class="inp" data-amt id="tgb-amount" inputmode="decimal" value="' + (targetBonus() || '') + '"></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     '<button class="btn" data-act="target-bonus-save" data-ksave>' + icon('save') + 'שמירה</button>');
 }
@@ -158,4 +125,4 @@ function saveTargetBonus() {
   return upsertBy(KV_TABLE, { key: TARGET_BONUS_KEY, value: JSON.stringify(Math.max(0, readNum($('#tgb-amount'), 0))) });
 }
 
-export { ambMgrToggle, shtLinkCopy, formTarget, formTargetBonus, formTargetDefault, lookupForm, saveTarget, saveTargetBonus, saveTargetDefault, viewSettings };
+export { ambMgrToggle, shtLinkCopy, formTargetBonus, formTargetDefault, lookupForm, saveTargetBonus, saveTargetDefault, viewSettings };
