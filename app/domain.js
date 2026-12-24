@@ -749,6 +749,13 @@ function targetDefault() {
   return r ? num(r.value) : 0;
 }
 
+// יעד הבונוס — מעבר ליעד החודש, אחד לכל החודשים; ריק — אין בונוס
+var TARGET_BONUS_KEY = 'target_bonus';
+function targetBonus() {
+  var r = findRow(liveRows(KV_TABLE), 'key', TARGET_BONUS_KEY);
+  return r ? num(r.value) : 0;
+}
+
 function targetOwn(m) {
   for (var i = 0; i < state.targets.length; i++) if (state.targets[i].target_month === m) return state.targets[i];
   return null;
@@ -953,4 +960,4 @@ export { feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loa
          lookupPut, lookupRows, mirrorHasData, monthAmount, monthKeyOf, monthLabel, monthTxns, monthTxnsInit, nextSort, nullable,
          nowISO, num, ok, pendRowKey, planActual, planOfMonth, pledgeById, pledgeStatus, pledgesOfDonor,
          rowPendingKey, selectHTML, shiftMonth, softDelete, statusClass, stripRows, sum, syncNow,
-         tableMeta, TARGET_DEFAULT_KEY, txnSoLabel, txnWhen, targetDefault, targetFor, targetOwn, txnsOfDonor, txnsOfPledge, uniqSorted, update, upsertBy, val, viewBare };
+         tableMeta, TARGET_BONUS_KEY, TARGET_DEFAULT_KEY, targetBonus, txnSoLabel, txnWhen, targetDefault, targetFor, targetOwn, txnsOfDonor, txnsOfPledge, uniqSorted, update, upsertBy, val, viewBare };
