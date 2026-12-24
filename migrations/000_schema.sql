@@ -1166,7 +1166,7 @@ end $$;
 revoke all on function public.g_loans_done_check() from public, anon, authenticated;
 
 
--- שדות החובה של טופס ההלוואה וטופס התנועה (שורה 228 בטבלת התשתית) — מה ש-check אינו יכול לנסח:
+-- שדות החובה של טופס ההלוואה וטופס התנועה («כלל חובה — גם במסד» בטבלת התשתית) — מה ש-check אינו יכול לנסח:
 -- שדה שבשורות ישנות הוא ריק — חובה בשורה חדשה, וערך שיש אינו נמחק; ושינוי בקרן של הלוואה שיש לה דמי התפשרות — רק עם התשובה ממתי הוא משפיע:
 -- `fee_now` בתנועה, `fee_base` בהלוואה, ובכל תשובה `fee_at` חדש. upsert על שורה קיימת מפעיל קודם את ההוספה — ולכן שורה קיימת נבדקת רק בעדכון.
 create or replace function public.g_loans_req_trg() returns trigger language plpgsql set search_path = '' as $$
