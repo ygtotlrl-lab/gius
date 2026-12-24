@@ -787,9 +787,27 @@ function targetFor(m) { var t = targetOwn(m); return t ? num(t.amount) : targetD
 
 // «בפועל» בשורת תכנית — התשלומים של הכרטיס שנספרים בחודש התכנית (`monthTxnsInit`); נגזר ואינו מוקלד.
 function planActual(it) {
-  return sum(monthTxnsInit(it.plan_month).filter(function (t) { return idEq(t.donor_client_id, it.donor_client_id); }),
+  return sum(planPays(it.plan_month, planGroup(it)).filter(function (t) { return idEq(t.donor_client_id, it.donor_client_id); }),
              monthAmount);
 }
+
+// הקבוצה של השורה בתכנית — השגריר
+function planGroup(r) { return r.ambassador || 'ללא שגריר'; }
+
+// התשלומים של כרטיסי התכנית בחודש — כל תשלום פעם אחת, גם כשלכרטיס כמה שורות, וגם כששורתו «לא רלוונטי»: מה שנכנס נספר.
+// כרטיס ששורותיו בכמה קבוצות — בקבוצה של ההתחייבות, ובלעדיה בראשונה, ושורה פעילה קודמת. grp — קבוצה אחת; בלעדיו — כולן.
+function planPays(m, grp) {
+  var rows = planOfMonth(m);
+  return monthTxnsInit(m).filter(function (t) {
+    var own = rows.filter(function (x) { return idEq(x.donor_client_id, t.donor_client_id); });
+    if (!own.length) return false;
+    if (grp == null) return true;
+    var p = pledgeById(t.pledge_client_id), g = planGroup({ ambassador: p && p.ambassador });
+    if (!own.some(function (x) { return planGroup(x) === g; })) g = planGroup(own.filter(function (x) { return !x.irrelevant; })[0] || own[0]);
+    return g === grp;
+  });
+}
+function planPaid(m, grp) { return sum(planPays(m, grp), monthAmount); }
 
 function planOfMonth(m) { return state.plan.filter(function (r) { return r.plan_month === m; }); }
 
@@ -958,6 +976,6 @@ export { feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loa
          donorTotal, emptyBox, emptyHint, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,
          gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,
          lookupPut, lookupRows, mirrorHasData, monthAmount, monthKeyOf, monthLabel, monthTxns, monthTxnsInit, nextSort, nullable,
-         nowISO, num, ok, pendRowKey, planActual, planOfMonth, pledgeById, pledgeStatus, pledgesOfDonor,
+         nowISO, num, ok, pendRowKey, planActual, planGroup, planPaid, planOfMonth, pledgeById, pledgeStatus, pledgesOfDonor,
          rowPendingKey, selectHTML, shiftMonth, softDelete, statusClass, stripRows, sum, syncNow,
          tableMeta, TARGET_BONUS_KEY, TARGET_DEFAULT_KEY, targetBonus, txnSoLabel, txnWhen, targetDefault, targetFor, targetOwn, txnsOfDonor, txnsOfPledge, uniqSorted, update, upsertBy, val, viewBare };

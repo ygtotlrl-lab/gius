@@ -8,13 +8,13 @@ import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { snapShare } from '../../core/snap.js';
 import { $, dmyDate, donorById, donorFieldHTML, donorName, emptyBox, gSortPlan, ils, insert,
-         lookupLabels, monthLabel, nextSort, nullable, pendRowKey, planActual, planOfMonth,
+         lookupLabels, monthLabel, nextSort, nullable, pendRowKey, planActual, planGroup, planOfMonth, planPaid,
          pauseBtnHTML, pauseTagHTML, selectHTML, sum, update, val } from '../domain.js';
 
 function viewPlan() {
   var m = state.planMonth, list = gSortPlan(planOfMonth(m));
   var live = list.filter(function (r) { return !r.irrelevant; });
-  var exp = sum(live, function (r) { return r.expected; }), act = sum(live, planActual);
+  var exp = sum(live, function (r) { return r.expected; }), act = planPaid(m);
   var h = '<section class="card">' +
     '<div class="monthnav">' +
       '<button class="btn ghost sm ic" data-act="plan-month" data-d="-1" aria-label="חודש קודם"' + (m <= APP_FIRST_MONTH ? ' disabled' : '') + '>' + icon('prev') + '</button>' +
@@ -35,7 +35,7 @@ function viewPlan() {
     // בקצה הכותרת — ייצוא הקבוצה כתמונה.
     var lastAmb = null;
     h += list.map(function (r) {
-      var amb = r.ambassador || 'ללא שגריר', head = '';
+      var amb = planGroup(r), head = '';
       if (amb !== lastAmb) {
         var on = !!state.planOpen[amb];
         head = '<div class="list-sub plan-sub">' +
@@ -54,11 +54,11 @@ function viewPlan() {
   return h;
 }
 
-// כותרת שגריר — שם · מונה · בפועל / צפי · אחוז; «לא רלוונטי» אינו נספר.
+// כותרת שגריר — שם · מונה · בפועל / צפי · אחוז; «לא רלוונטי» אינו נספר בצפי, ומה שנכנס בו נספר בבפועל.
 function planHeadHTML(list, amb) {
-  var grp = list.filter(function (x) { return (x.ambassador || 'ללא שגריר') === amb; });
-  var ge = 0, ga = 0;
-  grp.forEach(function (x) { if (!x.irrelevant) { ge += +x.expected || 0; ga += planActual(x); } });
+  var grp = list.filter(function (x) { return planGroup(x) === amb; });
+  var ge = 0, ga = planPaid(state.planMonth, amb);
+  grp.forEach(function (x) { if (!x.irrelevant) ge += +x.expected || 0; });
   return '<span class="nm">' + esc(amb) + '</span><span class="cnt">' + grp.length + '</span>' +
     '<span class="sum">' + ils(ga) + ' / ' + ils(ge) + (ge > 0 ? ' · ' + Math.round(ga / ge * 100) + '%' : '') + '</span>';
 }
@@ -67,12 +67,12 @@ function planHeadHTML(list, amb) {
 function planRowHTML(r, img) {
   var a = planActual(r), id = esc(r.client_id);
   var pct = r.expected > 0 ? Math.min(100, Math.round(a / r.expected * 100)) : (a > 0 ? 100 : 0);
-  return '<div class="pr' + (r.kind === 'התרמה' ? ' k-raise' : '') + (r.irrelevant ? ' irr' : '') + '">' +
+  return '<div class="pr' + (r.kind === 'התרמה' ? ' k-raise' : '') + (r.irrelevant ? ' irr' + (a > 0 ? ' paid' : '') : '') + '">' +
     '<div class="pr-main"' + (img ? '' : ' data-act="plan-edit" data-id="' + id + '"') + '>' +
       '<b>' + esc(donorName(r.donor_client_id)) + (img ? '' : pendTag(pendRowKey('g_plan_items', r.client_id))) + (r.irrelevant ? pauseTagHTML('לא רלוונטי') : '') + '</b>' +
       '<small>' + esc([r.kind || '', r.care_date ? 'טיפול ' + dmyDate(r.care_date) : '', r.note].filter(Boolean).join(' · ')) + '</small>' +
     '</div>' +
-    '<span class="pr-fig"><b>' + ils(a) + '</b> / ' + ils(r.expected) + '</span>' +
+    '<span class="pr-fig"><b>' + ils(a) + '</b>' + (r.irrelevant && a > 0 ? '' : ' / ' + ils(r.expected)) + '</span>' +
     '<div class="pr-bar"><i class="' + (pct >= 100 ? 'full' : '') + '" style="width:' + pct + '%"></i></div>' +
     (img ? '' : pauseBtnHTML('plan-irr', 'data-id="' + id + '"', r.irrelevant, 'סימון כלא רלוונטי', 'סימון כרלוונטי')) +
   '</div>';
@@ -81,7 +81,7 @@ function planRowHTML(r, img) {
 // ייצוא תכנית של שגריר — הכותרת, הסיכום וכל השורות פרושות.
 function planShare(amb) {
   var m = state.planMonth, list = gSortPlan(planOfMonth(m));
-  var rows = list.filter(function (x) { return (x.ambassador || 'ללא שגריר') === amb; });
+  var rows = list.filter(function (x) { return planGroup(x) === amb; });
   if (!rows.length) return;
   snapShare('<div class="snap-hd"><small>תכנית ' + esc(monthLabel(m)) + '</small><h2>' + esc(amb) + '</h2></div>' +
     '<div class="list-sub plan-sub snap-sub">' + planHeadHTML(list, amb).replace(/^<span class="nm">.*?<\/span>/, '<span class="nm">שורות</span>') + '</div>' +
