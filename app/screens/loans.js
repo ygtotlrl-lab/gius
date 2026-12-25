@@ -62,6 +62,20 @@ function finSince(k) {
   while (m <= cur) { t += loanFlow(m)[k]; m = shiftMonth(m, 1); }
   return t;
 }
+// המלווה — אותו מפתח בספירה וברשימה: הכרטיס שההלוואה משויכת אליו, ובלעדיו — השם
+function lenderKey(l) { return l.donor_client_id ? 'd:' + l.donor_client_id : 'n:' + String(l.lender || '').trim(); }
+// בראש המסך — כמה מלווים וכמה מהם פתוחים (נותר להחזיר בהלוואה אחת לפחות), ומתחת, בקטן, אותו דבר בהלוואות; בכל ההלוואות, בלי הסינון
+function loanCountHTML() {
+  var cur = curMonth(), all = {}, open = {}, n = 0;
+  state.loans.forEach(function (l) {
+    var k = lenderKey(l);
+    all[k] = 1;
+    if (loanLeft(l, cur) > 0) { open[k] = 1; n++; }
+  });
+  var box = function (v, t, v2, t2) { return '<div><b>' + v + '</b><span>' + t + '</span><small>' + v2 + ' ' + t2 + '</small></div>'; };
+  return '<div class="ln-count">' + box(Object.keys(all).length, 'מלווים', state.loans.length, 'הלוואות') +
+    box(Object.keys(open).length, 'מלווים פתוחים', n, 'הלוואות פתוחות') + '</div>';
+}
 // שתי שורות של חמישה עיגולים, כמו בכרטיסים — כותרת ומשנה אחידות בכל עיגול, ולכן בלי כפתור הסבר:
 // «מתחילת התקופה ועד היום» — החוב בכל ההלוואות ולפי הסוג (ומתחתיו כמה עלה או ירד), והיתר העסקה ודמי ההתפשרות שנצברו;
 // «החודש» — החזרים, הלוואות, נטו, היתר עסקה ודמי התפשרות — אותם שמות, וכל אחד לפי הסוג.
@@ -235,7 +249,7 @@ function loanSort(list, mode) {
 // ואחריו ההלוואות — לפי אנשים, קבוע.
 function viewLoans() {
   var dues = dueItems().length;
-  var h = '<section class="card ln-top">' +
+  var h = '<section class="card ln-top">' + loanCountHTML() +
       '<div class="ln-tools"><label class="search-box"><input aria-label="חיפוש לפי מלווה" class="inp search" id="loans-q" data-inp="loans-q" placeholder="חיפוש לפי מלווה" value="' + esc(state.loansQ) + '">' +
         '<span class="search-ic">' + icon('search') + '</span></label>' +
         selectHTML('loans-status', LOAN_STATUSES, state.loansStatus, 'סינון', 'loans-status') +
@@ -319,8 +333,7 @@ function personSumHTML(list, cur, broker) {
 function peopleHTML(list, cur, letters) {
   var groups = {}, order = [], h = '', letter = '';
   list.forEach(function (l) {
-    var did = l.donor_client_id || '';
-    var k = did ? 'd:' + did : 'n:' + String(l.lender || '').trim();
+    var k = lenderKey(l);
     if (!groups[k]) { groups[k] = { name: lenderOf(l), list: [] }; order.push(k); }
     groups[k].list.push(l);
   });
@@ -597,6 +610,7 @@ function loansPartial() {
   var view = $('#view'), top = $('.ln-dash'), list = $('#loans-list');
   if (!view || !top || !list) return false;
   top.outerHTML = loanDashHTML();
+  $('.ln-count').outerHTML = loanCountHTML();
   list.innerHTML = loansBodyHTML();
   centerLetters();
   var aux = $('#ln-w-aux'), want = state.lnWin || '';
