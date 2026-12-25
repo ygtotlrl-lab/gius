@@ -541,9 +541,9 @@ button.dx-c{cursor:pointer}
 .ln-top-h .ln-dash-m{font-size:var(--fs-3);font-weight:700;color:var(--text-3);margin-inline-start:var(--sp-3)}
 .ln-info-btn{width:36px;height:36px;border-radius:50%;border:0;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center;cursor:pointer}
 .ln-info-btn .ico{width:20px;height:20px}
-/* ספירת המלווים וההלוואות — בראש מסך ההלוואות: הפתוחים גדול, ומתוך כמה — בקטן מתחת */
-.ln-count h2{grid-column:1 / -1;margin:0 0 var(--sp-4);font:700 var(--fs-5)/1.2 "Frank Ruhl Libre",serif;color:var(--brand-ink)}
-.ln-count{display:grid;grid-template-columns:1fr 1fr;padding-bottom:var(--sp-5);border-bottom:1px dashed var(--border);text-align:center}
+/* ספירת המלווים וההלוואות — ישר מעל הרשימה: הפתוחים גדול, ומתוך כמה — בקטן מתחת */
+.card.ln-count > h2{justify-content:center;grid-column:1 / -1;margin:0 0 var(--sp-4);font:700 var(--fs-5)/1.2 "Frank Ruhl Libre",serif;color:var(--brand-ink)}
+.ln-count{display:grid;grid-template-columns:1fr 1fr;text-align:center}
 .ln-count > div + div{border-inline-start:1px solid var(--border)}
 .ln-count b{font-size:var(--fs-6);font-weight:800;line-height:1.1;color:var(--brand-ink)}
 .ln-count span{margin-inline-start:var(--sp-3);font-size:var(--fs-4);font-weight:700}

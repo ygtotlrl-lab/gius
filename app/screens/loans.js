@@ -64,7 +64,7 @@ function finSince(k) {
 }
 // המלווה — אותו מפתח בספירה וברשימה: הכרטיס שההלוואה משויכת אליו, ובלעדיו — השם
 function lenderKey(l) { return l.donor_client_id ? 'd:' + l.donor_client_id : 'n:' + String(l.lender || '').trim(); }
-// בראש המסך — «הלוואות פתוחות»: מלווים והלוואות שנותר בהם להחזיר, ומתחת, בקטן — מתוך כמה בסך הכל; בלי הסינון
+// בין העיגולים לרשימה — «הלוואות פתוחות»: מלווים והלוואות שנותר בהם להחזיר, ומתחת, בקטן — מתוך כמה בסך הכל; בלי הסינון
 function loanCountHTML() {
   var cur = curMonth(), all = {}, open = {}, n = 0;
   state.loans.forEach(function (l) {
@@ -73,7 +73,7 @@ function loanCountHTML() {
     if (loanLeft(l, cur) > 0) { open[k] = 1; n++; }
   });
   var box = function (v, t, of) { return '<div><b>' + v + '</b><span>' + t + '</span><small>מתוך ' + of + '</small></div>'; };
-  return '<div class="ln-count"><h2>הלוואות פתוחות</h2>' + box(Object.keys(open).length, 'מלווים', Object.keys(all).length) +
+  return '<div class="card ln-count"><h2>הלוואות פתוחות</h2>' + box(Object.keys(open).length, 'מלווים', Object.keys(all).length) +
     box(n, 'הלוואות', state.loans.length) + '</div>';
 }
 // שתי שורות של חמישה עיגולים, כמו בכרטיסים — כותרת ומשנה אחידות בכל עיגול, ולכן בלי כפתור הסבר:
@@ -249,7 +249,7 @@ function loanSort(list, mode) {
 // ואחריו ההלוואות — לפי אנשים, קבוע.
 function viewLoans() {
   var dues = dueItems().length;
-  var h = '<section class="card ln-top">' + loanCountHTML() +
+  var h = '<section class="card ln-top">' +
       '<div class="ln-tools"><label class="search-box"><input aria-label="חיפוש לפי מלווה" class="inp search" id="loans-q" data-inp="loans-q" placeholder="חיפוש לפי מלווה" value="' + esc(state.loansQ) + '">' +
         '<span class="search-ic">' + icon('search') + '</span></label>' +
         selectHTML('loans-status', LOAN_STATUSES, state.loansStatus, 'סינון', 'loans-status') +
@@ -260,7 +260,7 @@ function viewLoans() {
       '<div class="ln-wbtns">' +
         '<button class="btn soft" data-act="ln-win" data-k="chart">' + icon('chart') + 'גרף הלוואות</button>' +
         '<button class="btn soft" data-act="ln-win" data-k="due">' + icon('calendar') + 'תאריכי פירעון' + (dues ? '<span class="cnt">' + dues + '</span>' : '') + '</button>' +
-      '</div></section>' +
+      '</div></section>' + loanCountHTML() +
     '<section class="ln-list" id="loans-list">' + loansBodyHTML() + '</section>';
   if (state.lnWin) h += auxWinHTML();
   if (state.loansOpen) h += loanWinHTML(state.loansOpen === 'new' ? null : state.loans.find(function (l) { return l.client_id === state.loansOpen; }) || null);
