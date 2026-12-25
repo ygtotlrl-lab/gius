@@ -13,6 +13,8 @@ function still() { return !!(window.matchMedia && matchMedia('(prefers-reduced-m
 function all(sel) { return Array.prototype.slice.call(document.querySelectorAll('#view ' + sel)); }
 // at — הרגע שבו התחילה התנועה; null — ממתינה בתחילתה
 function run(el, frames, o, at) {
+  // ההמתנה הריקה יורדת לפני שהמילוי מתחיל — אחרת היא חוזרת כשהוא נגמר
+  if (!o.pseudoElement) el.getAnimations().forEach(function (x) { x.cancel(); });
   o.fill = 'backwards';
   var a = el.animate(frames, o);
   if (at === null) a.pause(); else a.currentTime = performance.now() - at;
