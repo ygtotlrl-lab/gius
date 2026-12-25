@@ -8,6 +8,7 @@ import { lsOpen } from '../core/storage.js';
 import { MIRROR, mirrorKey, mirrorTables } from '../core/mirror.js';
 import { logAwait } from '../core/log.js';
 import { bootRun } from '../core/boot-run.js';
+import { HEB_DOW, hebDate } from '../core/hebrew.js';
 import { GAUTH_ACTIONS, gauthAccountOpen, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } from '../core/gauth.js';
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, goTake, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
@@ -16,7 +17,7 @@ import { KV_TABLE, LK_BROKER, MORE, MSG_BROKER_USED, MSG_DELETE_ACT, MSG_REMOVE_
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
          TABS, APP_FIRST_MONTH, SHT_PAGE, MSG_CALL_SAVED, MSG_DELETED, MSG_GOAL_BONUS_SAVED, MSG_GOAL_DEFAULT_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_SHT_MOVED, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
 import { S, shell, state } from './state.js';
-import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, listDef, lookupById,
+import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, initials, listDef, lookupById,
          lookupPut, lookupRows, mirrorHasData, monthKeyOf, pendRowKey, pledgeById, rowPendingKey,
          shiftMonth, softDelete, stripRows, syncNow, tableMeta, update, viewBare, canSettings } from './domain.js';
 import { icon } from './icons.js';
@@ -189,6 +190,12 @@ function tabOf(id) {
 function inMore(id) { return moreTabs().some(function (t) { return t.id === id; }); }
 
 
+// היום בראש המסך — היום בשבוע והתאריך העברי (האזרחי, לא מהשקיעה)
+function todayHTML() {
+  var d = new Date(), h = hebDate(d);
+  return esc('יום ' + HEB_DOW[d.getDay()] + (h.ok ? ' · ' + h.dayLabel + ' ' + h.monthName : ''));
+}
+
 function renderShell() {
   // המשניים נצבעים גם הם, ומוצגים רק במסך רחב — שם «עוד» נעלם והסרגל פורס את כל המסכים.
   var tabsHTML = TABS.concat(moreTabs()).map(function (t) {
@@ -202,8 +209,9 @@ function renderShell() {
 
   shellBare(false);
   $('header.topbar').innerHTML =
-      '<div class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#app-mark"/></svg><span class="brand-t"><small>גיוס</small>' + esc(t.title || t.label) + '</span></div>' +
-      '<nav class="tabbar">' + tabsHTML + '</nav>';
+      '<div class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#app-mark"/></svg><span class="brand-t"><small>' + todayHTML() + '</small>' + esc(t.title || t.label) + '</span></div>' +
+      '<nav class="tabbar">' + tabsHTML + '</nav>' +
+      '<button class="hd-av" data-act="ga-account" aria-label="החשבון" title="החשבון">' + esc(initials((gauthUser() || {}).full_name)) + '</button>';
   var fab = $('#app > .fab'), act = FAB_ACT[state.screen];
   if (!act) { if (fab) fab.remove(); return; }
   if (!fab) { $('#app').insertAdjacentHTML('beforeend', '<button class="fab" aria-label="הוספה">' + icon('plus') + '</button>'); fab = $('#app > .fab'); }
@@ -323,10 +331,10 @@ var DOM_ACTIONS = {
   // השורה בטבלת «היום לפי שגריר» — מסננת את הרשימה לשגריר שלה, ולחיצה נוספת מבטלת
   'sht-amb-f': function (el) { state.sht.amb_f = state.sht.amb_f === el.dataset.v ? '' : el.dataset.v; state.sht.lim = 0; render(); },
   'more': function () {
-    openModal(TTL_MORE, '<div class="more-tiles">' + moreTabs().map(function (t) {
+    openModal('', '<div class="more-tiles">' + moreTabs().map(function (t) {
       return '<button data-act="tab" data-tab="' + t.id + '" class="' + (state.screen === t.id ? 'on' : '') + '">' +
         '<span class="ic">' + icon(t.ic) + '</span><span>' + esc(t.label) + '</span></button>';
-    }).join('') + '</div>', '');
+    }).join('') + '</div>', '', '<span class="more-hd" role="img" aria-label="' + TTL_MORE + '">' + icon('more') + '</span>');
   },
   'modal-close': function () { modalDismiss(); },
   'ask-yes': function () { closeAsk(true); },
