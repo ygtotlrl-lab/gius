@@ -58,9 +58,9 @@ function monthLabel(m) {
 }
 
 function shiftMonth(m, delta) {
-  var p = m.split('-');
-  var d = dayNoon(+p[0], +p[1] - 1 + delta, 1);
-  return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  // חשבון חודשים ולא תאריך: הדשבורד קורא לה אלפי פעמים בכל ציור
+  var n = +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 + delta;
+  return Math.floor(n / 12) + '-' + pad2(n % 12 + 1);
 }
 
 function initials(name) {
@@ -199,7 +199,16 @@ function gSortLoanMoves(list) { return list.slice().sort(bySort); }
 
 // ── הלוואות — החישוב (המסך והדשבורד); אף סכום אינו נשמר ──
 function loanCurMonth() { return dayToday().slice(0, 7); }
-function loanMovesOf(id) { return gSortLoanMoves(state.loanMoves.filter(function (m) { return m.loan_client_id === id; })); }
+// לפי הלוואה, פעם אחת לכל טעינה של המצב: הדשבורד שואל על כל הלוואה בכל חודש, וסינון חוזר של כל התנועות האט את הציור
+var _mvBy = { src: null, map: {} };
+function loanMovesOf(id) {
+  if (_mvBy.src !== state.loanMoves) {
+    _mvBy = { src: state.loanMoves, map: {} };
+    state.loanMoves.forEach(function (m) { (_mvBy.map[m.loan_client_id] = _mvBy.map[m.loan_client_id] || []).push(m); });
+    Object.keys(_mvBy.map).forEach(function (k) { _mvBy.map[k] = gSortLoanMoves(_mvBy.map[k]); });
+  }
+  return _mvBy.map[id] || [];
+}
 function loanMoveMonth(mv) { return mv.move_date ? monthKeyOf(mv.move_date) : ''; }
 function loanTakenMonth(l) { return l.taken_date ? monthKeyOf(l.taken_date) : (l.taken_month || ''); }
 // מועד ההחזר של הלוואה לטווח ארוך — תאריך מלא או חודש; בלעדיו אינה בצפי.

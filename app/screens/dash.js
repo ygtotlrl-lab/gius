@@ -91,11 +91,16 @@ function tasksHTML() {
 // ── הכנסות והלוואות ──
 // הכנסה — מה שנספר בחודש (monthAmount של monthTxnsInit); הלוואות — משני הסוגים (loanFlow · loanDebt ב-domain.js):
 // חדשות לפי חודש הלקיחה, והחזרים — בהסדר או תאריך לפי תאריך התנועה, ובהחזר צ׳קים לפי הצ׳קים שהוגדרו; נטו = חדשות פחות החזרים.
-function flowOf(m) {
+// כל חודש מחושב פעם אחת בציור — שלושת המדדים שואלים על אותם חודשים
+var _memo = {};
+function memo(k, fn) { return k in _memo ? _memo[k] : (_memo[k] = fn()); }
+function debtAt(m, kind) { return memo('d' + m + (kind || ''), function () { return loanDebt(m, kind); }); }
+function flowOf(m) { return memo('f' + m, function () { return flowCalc(m); }); }
+function flowCalc(m) {
   var f = loanFlow(m);
   f.inc = sum(monthTxnsInit(m), monthAmount);
   f.tgt = targetDefault();
-  f.debt = loanDebt(m); f.debtLong = loanDebt(m, 'long'); f.debtInst = loanDebt(m, 'inst');
+  f.debt = debtAt(m); f.debtLong = debtAt(m, 'long'); f.debtInst = debtAt(m, 'inst');
   f.netUp = Math.max(0, f.net); f.netBack = Math.max(0, -f.net);
   return f;
 }
@@ -132,7 +137,7 @@ function colHTML(m, bars, max, tgt, big, extra) {
 // מדד — כותרת: כמה החוב עלה (אדום, חץ למעלה) או ירד (ירוק, חץ למטה) מתחילת התקופה, והחוב היום;
 // ועמודה לכל חודש — bars(f), ומעליהן קו החוב בסוף כל חודש, בסולם משלו. o: key · title · name · since (מאיזו נקודה, בכותרת) · bars · legend · sub (שורה משנית בכותרת) · cls
 function indexHTML(all, o) {
-  var start = loanDebt(shiftMonth(APP_FIRST_MONTH, -1), o.kind), now = all.length ? all[all.length - 1][o.key] : start, ch = now - start;
+  var start = debtAt(shiftMonth(APP_FIRST_MONTH, -1), o.kind), now = all.length ? all[all.length - 1][o.key] : start, ch = now - start;
   var maxB = 1, maxD = 1;
   all.forEach(function (f) { o.bars(f).forEach(function (x) { maxB = Math.max(maxB, x.full > x.v ? x.full : x.v); }); maxD = Math.max(maxD, f[o.key], start); });
   maxB *= 2.1; // העמודות בחצי התחתון, והקו מעליהן
@@ -169,7 +174,7 @@ function ixDots(h, list) {
   return '<div class="ix-dots ln-dash">' + (h ? '<div class="ln-dots-h">' + esc(h) + '</div>' : '') + '<div class="ln-dots cs-dots" style="--n:' + list.length + '">' + list.join('') + '</div></div>';
 }
 function chgTxt(all, key, kind) {
-  var c = (all.length ? all[all.length - 1][key] : 0) - loanDebt(shiftMonth(APP_FIRST_MONTH, -1), kind);
+  var c = (all.length ? all[all.length - 1][key] : 0) - debtAt(shiftMonth(APP_FIRST_MONTH, -1), kind);
   return (c > 0 ? 'עלה ' : c < 0 ? 'ירד ' : 'ללא שינוי ') + (c ? kShort(Math.abs(c)) : '');
 }
 // עלויות המימון — עמודה אחת: הכהה בתחתיתה — דמי התפשרות, והחיוור מעליו — היתר עסקה; התווית — הסך
@@ -182,7 +187,7 @@ function lg(items) {
 // עיגולי הסך שבמדד הכללי — החוב היום · השינוי מתחילת התקופה (עלייה באדום, ירידה בירוק) · עלויות המימון
 function ixSumHTML(all) {
   var s0 = shiftMonth(APP_FIRST_MONTH, -1), last = all.length ? all[all.length - 1] : { debt: 0 };
-  var ch = last.debt - loanDebt(s0), since = ixSince();
+  var ch = last.debt - debtAt(s0), since = ixSince();
   return [
     ixDot('סך החוב', last.debt, 'bad'),
     ixDot(ch < 0 ? 'סך ירידה' : 'סך עלייה', ch, ch > 0 ? 'bad' : ch < 0 ? 'ok' : ''),
@@ -192,7 +197,7 @@ function ixSince() { var fp = APP_FIRST_MONTH.split('-'); return MONTH_SHORT[+fp
 // ממוצע לחודש, מהחודש הראשון (בשורה אחת עם שלושת העיגולים הכלליים, בלי כותרת) — הכנסה · שינוי החוב (עלייה באדום, ירידה בירוק) · החזר · עלויות מימון
 function ixAvgHTML(all) {
   var n = Math.max(1, all.length), last = all.length ? all[all.length - 1] : { debt: 0 };
-  var ch = (last.debt - loanDebt(shiftMonth(APP_FIRST_MONTH, -1))) / n;
+  var ch = (last.debt - debtAt(shiftMonth(APP_FIRST_MONTH, -1))) / n;
   var avg = function (k) { return sum(all, function (f) { return f[k]; }) / n; };
   return [
     ixDot('ממוצע הכנסה', avg('inc'), ''),
@@ -232,7 +237,7 @@ function indicesHTML(all) {
 // ── החודש המוצג במדד החוב — ארבע העמודות של החודש (מימין: הכנסות · עלויות מימון · הלוואות · החזרים), כל אחת ושמה מתחתיה
 // והסכום מעליה; ומעליהן קו החוב, פרוס לכל הרוחב — מהחוב בתחילת החודש (שמאל) עד החוב בסופו (ימין), כמו הזמן במדד הכללי ──
 function monthIxHTML(m) {
-  var f = flowOf(m), start = loanDebt(shiftMonth(m, -1)), end = f.debt, ch = end - start;
+  var f = flowOf(m), start = debtAt(shiftMonth(m, -1)), end = f.debt, ch = end - start;
   var bars = [{ v: f.inc, cls: 'inc', lbl: 'הכנסות' }, fin(f.settle, f.finance),
               { v: f.long + f.inst, cls: 'loan', lbl: 'הלוואות' }, { v: f.repaid, cls: 'rep', lbl: 'החזרים' }];
   var maxB = 1;
@@ -240,7 +245,7 @@ function monthIxHTML(m) {
   maxB *= 2.2; // העמודות בחצי התחתון, והקו מעליהן
   // הקו בסולם של המדד הכללי (החוב הגבוה בתקופה), כך שהשיפוע מראה את גודל השינוי — ושינוי קטן נראה קטן
   var maxD = Math.max(1, start, end);
-  flowMonths().forEach(function (k) { maxD = Math.max(maxD, loanDebt(k)); });
+  flowMonths().forEach(function (k) { maxD = Math.max(maxD, debtAt(k)); });
   // הקו בין חצי לשמונים אחוז מהגובה — מעליו מקום לתוויות, כך שאינן יוצאות מהמסגרת
   var dv = function (v) { return Math.round((0.5 + 0.3 * Math.min(1, v / maxD)) * 1000) / 1000; };
   var y = function (v) { return Math.round((1 - dv(v)) * 1000) / 10; };
@@ -270,6 +275,7 @@ function flowHTML(m) {
 }
 
 function viewDash() {
+  _memo = {};
   var m = state.month;
   var txns = monthTxnsInit(m);
   var collected = sum(txns, monthAmount);

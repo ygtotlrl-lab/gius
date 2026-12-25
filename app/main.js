@@ -21,6 +21,7 @@ import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, listDef
          shiftMonth, softDelete, stripRows, syncNow, tableMeta, update, viewBare, canSettings } from './domain.js';
 import { icon } from './icons.js';
 import { cheerCheck, cheerMonth } from './cheer.js';
+import { motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
 import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
@@ -115,7 +116,7 @@ var PEND_CFG = {
   // סימון שקידומתו אינה כאן יורד בעלייה — אין לו כותב ואין שורה שתידחף ותוריד אותו.
   marks: function () { return PUSH_TABLES.map(function (t) { return pendRowKey(t, ''); }); },
   // בתום ההחזקה, תגית ממתין שנותרה צריכה להיכנס לשורות שכבר רונדרו — render שומר על מיקום הגלילה.
-  redraw: function () { try { render(); } catch (e) { } }
+  redraw: function () { try { renderSoft(); } catch (e) { } }
 };
 
 // הריקון הוא syncNow ואין פונקציית דחיפה נפרדת — דחיפה בלי משיכה שקדמה לה מחזירה לחיים שורה שנמחקה במכשיר אחר.
@@ -211,6 +212,13 @@ function renderShell() {
   fab.setAttribute('data-act', act);
 }
 
+// ציור שלא המשתמש ביקש (סנכרון, תגית ממתין) — ממתין לסוף המילוי שבדשבורד
+var _softT = 0;
+function renderSoft() {
+  clearTimeout(_softT);
+  var left = state.screen === 'dash' ? motionLeft() : 0;
+  if (left > 0) _softT = setTimeout(renderSoft, left); else render();
+}
 function render() {
   renderShell();
   // שטרות — מסך שכבר מצויר מתעדכן בחלקיו: הרשימה ארוכה, והכרטיס הפתוח נושא שדות ומקום גלילה.
@@ -660,7 +668,7 @@ function boot() {
 }
 
 function start() {
-  shell.render = render;
+  shell.render = renderSoft;
   state.month = state.planMonth = monthKeyOf(dayToday());
   // בלי ספריית החיבור — מסך השגיאה של שומר העלייה (core/boot.js), אחד בכל האפליקציות.
   if (!window.supabase || !window.supabase.createClient) return;
