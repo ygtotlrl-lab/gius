@@ -72,7 +72,7 @@ function breakdownHTML(rows, total, withIcon) {
       (withIcon ? '<span class="brk-ic">' + icon(sectionIcon(r.key)) + '</span>' : '') +
       '<b>' + esc(r.key) + '</b></span>' +
       '<span class="brk-bar">' + bar(share.toFixed(1)) + '</span>' +
-      '<span class="brk-pct">' + share.toFixed(0) + '%</span>' +
+      '<span class="brk-pct nb">' + share.toFixed(0) + '%</span>' +
       '<b class="brk-val">' + ils(r.total) + '</b></div>';
   }).join('') + '</div>';
 }
@@ -168,7 +168,7 @@ function ixTitle(ch, text) {
 }
 // עיגול סיכום — כמו בדשבורד ההלוואות: העיגול כולו בצבע המצב (אדום · ירוק · זהב), והסכום המלא ברמז
 function ixDot(t, v, tone) {
-  return '<div class="ln-dot ' + (tone || '') + '" title="' + esc(t + ' ' + ils(v)) + '"><span class="ln-dot-c"><b>' + esc(kShort(Math.abs(v))) + '</b></span><span class="ln-dot-t">' + esc(t) + '</span></div>';
+  return '<div class="ln-dot ' + (tone || '') + '" title="' + esc(t + ' ' + ils(v)) + '"><span class="ln-dot-c"><b class="nc">' + esc(kShort(Math.abs(v))) + '</b></span><span class="ln-dot-t">' + esc(t) + '</span></div>';
 }
 function ixDots(h, list) {
   return '<div class="ix-dots ln-dash">' + (h ? '<div class="ln-dots-h">' + esc(h) + '</div>' : '') + '<div class="ln-dots cs-dots" style="--n:' + list.length + '">' + list.join('') + '</div></div>';

@@ -53,7 +53,7 @@ function chgTxt(c) { return c > 0 ? 'עלה ב־' + kShort(c) : c < 0 ? 'ירד 
 // עיגול עם k — כפתור שפותח את התנועות שמאחוריו בחלון (`state.lnWin`)
 function dot(o) {
   var tag = o.k ? 'button' : 'div';
-  return '<' + tag + (o.k ? ' type="button" data-act="ln-win" data-k="' + o.k + '"' : '') + ' class="ln-dot ' + o.tone + '" title="' + esc(o.t + ' ' + ils(o.v)) + '"><span class="ln-dot-c"><b>' + esc(o.neg ? '−' + kShort(Math.abs(o.v)) : kShort(o.v)) + '</b></span>' +
+  return '<' + tag + (o.k ? ' type="button" data-act="ln-win" data-k="' + o.k + '"' : '') + ' class="ln-dot ' + o.tone + '" title="' + esc(o.t + ' ' + ils(o.v)) + '"><span class="ln-dot-c"><b class="nc">' + esc(o.neg ? '−' + kShort(Math.abs(o.v)) : kShort(o.v)) + '</b></span>' +
     '<span class="ln-dot-t">' + esc(o.t) + '</span>' + (o.sub ? '<small class="' + (o.subTone || '') + '">' + [].concat(o.sub).map(esc).join('<br>') + '</small>' : '') + '</' + tag + '>';
 }
 // מתחילת התקופה — סכום עלויות המימון מהחודש הראשון ועד החודש הנוכחי, לכל רכיב

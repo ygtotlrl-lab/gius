@@ -135,7 +135,7 @@ function shtDashHTML() {
   state.shtarPeople.forEach(function (p) { if (pState(p).k !== 'done') queue++; });
   var today = state.shtarCalls.filter(function (c) { return isToday(c.call_at); }), g = giveToday();
   return [['בתור', String(queue), ''], ['שיחות היום', String(today.length), ''], ['תרומות היום', String(g.n), ''], ['סכום היום', kShort(g.sum), 'ok', ils(g.sum)]].map(function (t) {
-    return '<div class="ln-dot ' + t[2] + '" title="' + esc(t[0] + ' ' + (t[3] || t[1])) + '"><span class="ln-dot-c"><b>' + esc(t[1]) + '</b></span><span class="ln-dot-t">' + t[0] + '</span></div>';
+    return '<div class="ln-dot ' + t[2] + '" title="' + esc(t[0] + ' ' + (t[3] || t[1])) + '"><span class="ln-dot-c"><b class="nc">' + esc(t[1]) + '</b></span><span class="ln-dot-t">' + t[0] + '</span></div>';
   }).join('');
 }
 
