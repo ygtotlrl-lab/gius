@@ -15,7 +15,7 @@
   --text:#1e2633; --text-2:#4c5669; --text-3:#6b7486;
   --border:#dbe9e8; --border-2:#e6f0ef;
   --brand-ink:#125a60; --brand-fill:#1c7278; --brand-soft:#dcedec;
-  --accent-2:#d9a13b; --accent-2-soft:#fbf0da;
+  --accent-2:#d9a13b; --accent-2-soft:#fbf0da; --glow:#2fc4bd;
   --ok:#2f7a4b; --ok-soft:#e3f1e8;
   --warn:#8a5a0b; --warn-soft:#fbf0da;
   --bad:#b3361e; --bad-soft:#f8e1da;
@@ -40,7 +40,7 @@
       --text:#e8edf5; --text-2:#c2cbd9; --text-3:#97a2b4;
       --border:#293a3a; --border-2:#223030;
       --brand-ink:#8fd0d1; --brand-fill:#2a8a8f; --brand-soft:#17302f;
-      --accent-2:#e3b04b; --accent-2-soft:#3a2e14;
+      --accent-2:#e3b04b; --accent-2-soft:#3a2e14; --glow:#6af0e6;
       --ok:#8fd0a5; --ok-soft:#18291f;
       --warn:#e8b25c; --warn-soft:#352a17;
       --bad:#f08a72; --bad-soft:#3a1f19;
@@ -298,12 +298,13 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 /* המדחום בגובה הטבעת בדיוק — מראש הקשת ועד קצותיה (15 ו-215 מתוך 220 בציור שלה): מה שנצבר בתוכו, מעל החלק המלא, והשם בצדו */
 .bonus{position:relative}
 .bn-th{position:absolute;top:6.8%;bottom:2.3%;left:70px;width:0;display:flex;flex-direction:column;align-items:center}
-.bn-tube{position:relative;flex:1;min-height:0;width:32px;border-radius:16px 16px 0 0;background:color-mix(in srgb,var(--bonus) 18%,var(--card));display:flex;align-items:flex-end;margin-bottom:-6px;overflow:hidden}
-.bn-tube i{display:block;width:100%;min-height:14px;border-radius:6px 6px 0 0;background:var(--bonus);transition:height var(--dur-5) var(--ease)}
-.bn-bulb{flex:none;width:44px;height:44px;border-radius:50%;background:var(--bonus);color:var(--card);display:grid;place-items:center;position:relative}
-.bn-bulb .ico{width:20px;height:20px}
+.bn-tube{position:relative;flex:1;min-height:0;width:44px;color:var(--bonus);background:color-mix(in srgb,var(--bonus) 18%,var(--card));
+  --tb:radial-gradient(circle at 50% calc(100% - 22px),#000 21.5px,#0000 22px) no-repeat,radial-gradient(circle at 50% 16px,#000 15.5px,#0000 16px) no-repeat,linear-gradient(#000,#000) 50% 16px/32px calc(100% - 38px) no-repeat;
+  -webkit-mask:var(--tb);mask:var(--tb)}
+.bn-fill{position:absolute;inset:auto 0 0;overflow:hidden;background:var(--bonus);color:var(--card)}
+.bn-tube .ico{position:absolute;bottom:12px;left:12px;width:20px;height:20px}
 .bn-got,.bn-lab{position:absolute;white-space:nowrap;line-height:1.2;color:var(--bonus);font-weight:800;font-variant-numeric:tabular-nums}
-.bn-got{inset-inline:0;bottom:calc(max(var(--p),14px) + 3px);text-align:center;font-size:var(--fs-1);direction:ltr}
+.bn-got{left:-22px;width:44px;bottom:calc(max(var(--p),44px) + 3px);text-align:center;font-size:var(--fs-1);direction:ltr}
 .bn-got.in{bottom:auto;top:calc(100% - var(--p) + 8px);color:var(--card)}
 .bn-lab{right:24px;top:calc(50% - 19px);transform:translateY(-50%);font-size:var(--fs-2);text-align:center}
 .bonus.done .bn-th .bn-flag{position:absolute;bottom:calc(100% - 3px);margin:0;height:48px}

@@ -41,6 +41,7 @@ var CORE = [
   './app/screens/budget.js',
   './app/band.js',
   './app/cheer.js',
+  './app/motion.js',
   './app/broker.js',
   './app/fees.js',
   './app/screens/cards.js',

@@ -150,7 +150,8 @@ function indexHTML(all, o) {
   var tag = o.nested ? 'div' : 'section';
   return '<' + tag + ' class="' + (o.nested ? 'ix ix-nested' : 'card ix') + '">' + (o.nested ? '' : '<h2>' + esc(o.title) + '</h2>') + head +
     '<div class="fl-hist"><div class="fl-scroll" tabindex="0" aria-label="' + esc(o.title) + ' לפי חודש"><div class="fl-track">' +
-      ('<svg class="ix-line" style="--n:' + n + '" viewBox="0 0 ' + n + ' 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '"/></svg>') +
+      ('<svg class="ix-line" style="--n:' + n + '" viewBox="0 0 ' + n + ' 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '"/></svg>' +
+       '<svg class="ix-line ix-glow" style="--n:' + n + '" viewBox="0 0 ' + n + ' 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '"/></svg>') +
       all.slice().reverse().map(function (f) {
         var dot = '<span class="ix-dot" style="--v:' + dv(f[o.key]) + '" title="' + esc('החוב ' + ils(f[o.key])) + '"><b>' + esc(kShort(f[o.key])) + '</b></span>';
         return colHTML(f.m, o.bars(f), maxB, 0, false, dot);
@@ -243,6 +244,7 @@ function monthIxHTML(m) {
   // הקו בין חצי לשמונים אחוז מהגובה — מעליו מקום לתוויות, כך שאינן יוצאות מהמסגרת
   var dv = function (v) { return Math.round((0.5 + 0.3 * Math.min(1, v / maxD)) * 1000) / 1000; };
   var y = function (v) { return Math.round((1 - dv(v)) * 1000) / 10; };
+  var line = '<polyline points="0,' + y(start) + ' 100,' + y(end) + '"/></svg>';
   var cols = bars.map(function (x) {
     var tot = x.full > x.v ? x.full : x.v, h = hFr(tot, maxB);
     var bar = x.full > x.v
@@ -257,7 +259,8 @@ function monthIxHTML(m) {
   var head = ixTitle(ch, ch > 0 ? 'החוב עלה החודש ב־' + ils(ch) : ch < 0 ? 'החוב ירד החודש ב־' + ils(-ch) : 'החוב לא השתנה החודש');
   return '<section class="card ix ixm"><h2>מדד החוב — ' + esc(monthLabel(m)) + '</h2>' + head +
     '<div class="ixm-box"><div class="ixm-plot">' +
-      '<div class="ixm-ov"><svg class="ixm-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,' + y(start) + ' 100,' + y(end) + '"/></svg>' +
+      '<div class="ixm-ov"><svg class="ixm-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + line +
+      '<svg class="ixm-line ix-glow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + line +
       dot(start, 'l', 'תחילת החודש') + dot(end, 'r', 'סוף החודש') + '</div>' + cols + '</div></div>' +
     lg([['inc', 'הכנסות'], ['int', 'עלויות מימון'], ['loan', 'הלוואות'], ['rep', 'החזרים'], ['debt', 'החוב']]).replace('class="fl-legend"', 'class="fl-legend fl-legend-below"') + '</section>';
 }
