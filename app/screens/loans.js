@@ -2,7 +2,7 @@
 import { richHTML, richShow } from '../../core/rich.js';
 import { dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
-import { amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
+import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
          MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT } from '../constants.js';
 import { state } from '../state.js';
@@ -340,7 +340,7 @@ function peopleHTML(list, cur, letters) {
   order.sort(function (a, b) { return groups[a].name.localeCompare(groups[b].name, 'he'); });
   order.forEach(function (k) {
     var g = groups[k], L = (g.name.trim().charAt(0) || '#');
-    if (letters && L !== letter) { letter = L; h += '<div class="ln-letter" aria-hidden="true"><span><b>' + esc(L) + '</b></span></div>'; }
+    if (letters && L !== letter) { letter = L; h += '<div class="ln-letter" aria-hidden="true"><span><b class="lc">' + esc(L) + '</b></span></div>'; }
     h += '<div class="ln-person"><span class="ln-pn">' + esc(g.name) + (g.list.length > 1 ? ' <span class="cnt">' + g.list.length + '</span>' : '') + '</span>' + personSumHTML(g.list, cur) + '</div>' +
       '<div class="ln-pblock">' + g.list.map(function (l) { return loanRowHTML(l, cur); }).join('') + '</div>';
   });
@@ -566,7 +566,7 @@ function loanBand(l) {
   var o = { id: 'ln-band', close: { act: 'loan-close', attrs: ' data-ks-leave' } };
   if (!l) { o.av = icon('loans'); o.name = 'הלוואה חדשה'; return o; }
   var name = lenderOf(l), cur = curMonth();
-  o.av = name ? esc(initials(name)) : icon('loans'); o.name = name;
+  o.av = name ? '<b class="lc">' + esc(initials(name)) + '</b>' : icon('loans'); o.name = name;
   o.sub = esc(l.kind === 'checks' ? 'החזר צ׳קים' : 'הסדר או תאריך');
   var left = loanLeft(l, cur);
   o.sum = [['קרן', ils(l.amount)]].concat(loanInterest(l) > 0 ? [['היתר עסקה', ils(loanInterest(l)), 'gold']] : [], [['נותר להחזיר', ils(left), 'left ' + (left > 0 ? 'bad' : 'ok')]]);
@@ -639,25 +639,6 @@ function auxWinHTML() {
 }
 // אחרי שחלון ההלוואה נפתח — הסיכומים שמתחת לשדות
 function loansAfter() { centerLetters(); if ($('#ln-w-loan')) { ckSync(); intSum(); feeSync(); } }
-// האות בעיגול — במרכז לפי הגליף עצמו: מידות השורה (ascent · descent) שונות בין גופנים ומחשבים, וכל מרכוז ב-CSS נשען עליהן.
-// כאן נמדדים קצות האות בפועל (measureText), והאות מוזזת כך שמרכזה במרכז העיגול.
-var _lnCtx = null;
-function centerLetters() {
-  var run = function () {
-    document.querySelectorAll('.ln-letter b').forEach(function (b) {
-      var cs = getComputedStyle(b), fs = parseFloat(cs.fontSize) || 16;
-      _lnCtx = _lnCtx || document.createElement('canvas').getContext('2d');
-      _lnCtx.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily;
-      var m = _lnCtx.measureText(b.textContent || '');
-      if (!m.fontBoundingBoxAscent) return;
-      var base = (fs - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
-      var mid = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-      b.style.transform = 'translateY(' + (fs / 2 - mid).toFixed(2) + 'px)';
-    });
-  };
-  run();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
-}
 // הבוררים בחלון — סוג התשלומים, עלויות המימון ומספר התשלומים של דמי ההתפשרות
 function segSet(el, hidden) {
   var on = hidden.value;

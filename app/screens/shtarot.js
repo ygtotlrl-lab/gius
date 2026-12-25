@@ -256,7 +256,7 @@ function shtListHTML() {
   h += list.slice(0, lim).map(function (r) {
     var p = r.p, n = callsOf(p.client_id).length, star = shtStarred(p);
     return '<div class="row sht-row' + (r.st.rank === 3 ? ' later' : '') + (star ? ' star' : '') + '" data-act="sht-open" data-id="' + esc(p.client_id) + '">' +
-      '<span class="av">' + (r.name ? esc(initials(r.name)) : icon('call')) + '</span>' +
+      '<span class="av">' + (r.name ? '<b class="lc">' + esc(initials(r.name)) + '</b>' : icon('call')) + '</span>' +
       '<div class="main"><b' + (r.name ? '' : ' class="unk"') + '>' + esc(r.name || MSG_SHT_NO_NAME) + pendTag(pendRowKey('g_shtar_people', p.client_id)) + '</b>' +
         '<small dir="ltr">' + esc(phoneShow(p.phone)) + '</small>' + (n ? '<small> · ' + n + ' שיחות</small>' : '') +
         (personAmb(p) ? '<small> · ' + esc(personAmb(p)) + '</small>' : '') + '</div>' +
@@ -291,7 +291,7 @@ function shtCardHTML(p) {
   var hist = cs.filter(function (c) { return !cur || c.client_id !== cur.client_id; }).reverse();
   var h = '<div class="copen sht-card cw-card">' +
     // הפס — «כרטיס איש קשר» (app/band.js), כמו בכרטיס התורם: העיגול והשם, הטלפון והתגיות מתחתם, וחיוג · וואטסאפ · עריכה
-    contactBandHTML({ av: name ? esc(initials(name)) : icon('call'), name: name || MSG_SHT_NO_NAME,
+    contactBandHTML({ av: name ? '<b class="lc">' + esc(initials(name)) + '</b>' : icon('call'), name: name || MSG_SHT_NO_NAME,
       sub: '<span dir="ltr">' + esc(phoneShow(p.phone)) + '</span>' + (personAmb(p) ? '<i>' + esc(personAmb(p)) + '</i>' : '') + (p.donor_client_id ? '<i>כרטיס בגיוס</i>' : ''),
       acts: [{ ic: 'call', l: 'חיוג', href: 'tel:' + p.phone }, { ic: 'whatsapp', l: 'וואטסאפ', href: waLink(p.phone), blank: true },
              { ic: 'edit', l: 'עריכה', act: 'sht-edit', id: p.client_id }],
