@@ -392,9 +392,9 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .ix .fl-track{position:relative}
 .ix-line{position:absolute;top:0;inset-inline-start:0;width:calc(var(--n) * max(52px, 100cqi / 12));height:180px;pointer-events:none;z-index:2;overflow:visible}
 .ix-line polyline{fill:none;stroke:var(--text);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-/* האור שעובר על הקו ובעמודות (`motion.js`) — בין פעם לפעם אינו נראה */
+/* ההבזק שעובר על הקו ובעמודות (`motion.js`) — שקוף, על הצבע שיש; בין פעם לפעם אינו נראה */
 .ix-glow{-webkit-mask:linear-gradient(90deg,#0000,#000 50%,#0000) -70% 0/38% 100% no-repeat;mask:linear-gradient(90deg,#0000,#000 50%,#0000) -70% 0/38% 100% no-repeat}
-.ix .ix-glow polyline{stroke:var(--glow);stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--glow))}
+.ix .ix-glow polyline{stroke:color-mix(in srgb,var(--card-2) 85%,transparent);stroke-width:3}
 .ix .fl-bar.inc,.ix .fl-bar.rep{overflow:hidden}
 .ix .fl-bar.inc::after,.ix .fl-bar.rep::after{content:"";position:absolute;inset:0;transform:translateY(100%);background:linear-gradient(#fff0,#ffffffb3 50%,#fff0)}
 .ix-dot{position:absolute;left:50%;bottom:calc(var(--v) * 100%);width:9px;height:9px;border-radius:50%;background:var(--text);border:2px solid var(--card-2);transform:translate(-50%,50%);z-index:3}
