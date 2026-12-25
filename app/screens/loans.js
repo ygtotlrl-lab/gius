@@ -360,8 +360,8 @@ function brokerPayHTML(own, cur) {
 }
 function loansBodyHTML() {
   var list = loanMatches(), cur = curMonth();
-  var h = '<div class="ln-list-h"><h2>הלוואות<span class="cnt">' + list.length + '</span></h2></div>';
-  if (!list.length) return h + '<div class="card">' + emptyBox('loans', state.loans.length ? 'אין הלוואה התואמת את החיפוש או הסינון' : 'אין עדיין הלוואות') + '</div>';
+  var h = '';
+  if (!list.length) return '<div class="card">' + emptyBox('loans', state.loans.length ? 'אין הלוואה התואמת את החיפוש או הסינון' : 'אין עדיין הלוואות') + '</div>';
   // במיון — לא לפי אנשים: תאריך לקיחה או סיום — רשימה אחת, ושם המלווה בשורה; סטטוס — כותרת לכל סטטוס (במקום האות),
   // ובלי סטטוס — בסוף (זמני: מהיום הסטטוס חובה)
   if (state.loansSort === 'status') {
