@@ -64,7 +64,7 @@ function finSince(k) {
 }
 // המלווה — אותו מפתח בספירה וברשימה: הכרטיס שההלוואה משויכת אליו, ובלעדיו — השם
 function lenderKey(l) { return l.donor_client_id ? 'd:' + l.donor_client_id : 'n:' + String(l.lender || '').trim(); }
-// בראש המסך — כמה מלווים וכמה מהם פתוחים (נותר להחזיר בהלוואה אחת לפחות), ומתחת, בקטן, אותו דבר בהלוואות; בכל ההלוואות, בלי הסינון
+// בראש המסך — «הלוואות פתוחות»: מלווים והלוואות שנותר בהם להחזיר, ומתחת, בקטן — מתוך כמה בסך הכל; בלי הסינון
 function loanCountHTML() {
   var cur = curMonth(), all = {}, open = {}, n = 0;
   state.loans.forEach(function (l) {
@@ -72,9 +72,9 @@ function loanCountHTML() {
     all[k] = 1;
     if (loanLeft(l, cur) > 0) { open[k] = 1; n++; }
   });
-  var box = function (v, t, v2, t2) { return '<div><b>' + v + '</b><span>' + t + '</span><small>' + v2 + ' ' + t2 + '</small></div>'; };
-  return '<div class="ln-count">' + box(Object.keys(all).length, 'מלווים', state.loans.length, 'הלוואות') +
-    box(Object.keys(open).length, 'מלווים פתוחים', n, 'הלוואות פתוחות') + '</div>';
+  var box = function (v, t, of) { return '<div><b>' + v + '</b><span>' + t + '</span><small>מתוך ' + of + '</small></div>'; };
+  return '<div class="ln-count"><h2>הלוואות פתוחות</h2>' + box(Object.keys(open).length, 'מלווים', Object.keys(all).length) +
+    box(n, 'הלוואות', state.loans.length) + '</div>';
 }
 // שתי שורות של חמישה עיגולים, כמו בכרטיסים — כותרת ומשנה אחידות בכל עיגול, ולכן בלי כפתור הסבר:
 // «מתחילת התקופה ועד היום» — החוב בכל ההלוואות ולפי הסוג (ומתחתיו כמה עלה או ירד), והיתר העסקה ודמי ההתפשרות שנצברו;
