@@ -57,23 +57,25 @@ function countDraw() {
 }
 function countRun() {
   countDraw();
-  if (performance.now() - _fillAt < _f.ring + _f.tube + 100) requestAnimationFrame(countRun);
+  if (performance.now() - _fillAt < _f.len + 100) requestAnimationFrame(countRun);
 }
+// הטבעת מאטה לקראת הסוף, וברבע האחרון שלה כמעט אינה זזה — המדחום מתחיל כבר אז, כדי שלא תיראה עצירה ביניהם
+function tubeAt() { return _f.ring * 0.75; }
 function fillPlay(at) {
   var o = _f.from;
   all('.gauge .fg').forEach(function (el) {
     // היסט ולא אורך הקו: אורך הקו (dasharray) מתחלף בקפיצה ואינו זורם
     run(el, [{ strokeDashoffset: (parseFloat(el.getAttribute('stroke-dasharray')) - o.len) + 'px' }, { strokeDashoffset: '0px' }], { duration: _f.ring, easing: EASE }, at);
   });
-  all('.bn-fill').forEach(function (el) { run(el, [{ height: o.h + '%' }, {}], { duration: _f.tube, delay: _f.ring, easing: EASE }, at); });
+  all('.bn-fill').forEach(function (el) { run(el, [{ height: o.h + '%' }, {}], { duration: _f.tube, delay: tubeAt(), easing: EASE }, at); });
   countDraw();
   // הבונוס הושלם — הדגל צומח מראש המדחום, ויחד איתו הטבעת והמדחום יורדים ומפנים לו מקום
   if (o.flag || !all('.bn-flag').length) return;
-  var d = function () { return { duration: FLAG_MS, delay: Math.max(0, _f.ring + _f.tube - 300), easing: 'cubic-bezier(.3,0,.2,1)' }; };
+  var d = function () { return { duration: FLAG_MS, delay: Math.max(0, tubeAt() + _f.tube - 300), easing: 'cubic-bezier(.3,0,.2,1)' }; };
   all('.bn-flag').forEach(function (el) { run(el, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], d(), at); });
   all('.has-bonus .gauge, .has-bonus .bonus').forEach(function (el) { run(el, [{ transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }], d(), at); });
 }
-function fillLen() { return _f.ring + (all('.bn-fill').length ? _f.tube : 0) + (!_f.from.flag && all('.bn-flag').length ? FLAG_MS : 0); }
+function fillLen() { return (all('.bn-fill').length ? Math.max(_f.ring, tubeAt() + _f.tube) : _f.ring) + (!_f.from.flag && all('.bn-flag').length ? FLAG_MS : 0); }
 
 // המילוי מתחיל אחרי שהמסך כבר צויר — אחרת הציור עצמו אוכל את תחילת התנועה
 function fillStart() {
@@ -83,7 +85,7 @@ function fillStart() {
   requestAnimationFrame(function () { requestAnimationFrame(function () {
     _hold = false;
     fillGo();
-    waveIn(fillLen() + 700);
+    waveIn(fillLen() + 1800); // אחרי הסנכרון שממתין לסוף המילוי — הציור שלו היה קוטע את ההבזק
   }); });
 }
 function fillGo() {

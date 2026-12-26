@@ -20,7 +20,7 @@ import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, initial
          lookupPut, lookupRows, mirrorHasData, monthKeyOf, pendRowKey, pledgeById, rowPendingKey,
          shiftMonth, softDelete, stripRows, syncNow, tableMeta, update, viewBare, canSettings } from './domain.js';
 import { icon } from './icons.js';
-import { cheerCheck, cheerMonth } from './cheer.js';
+import { cheerKeep, cheerCheck, cheerMonth } from './cheer.js';
 import { motionHeld, motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
@@ -54,6 +54,9 @@ appConfigure({
   get PL_CFG() { return PL_CFG; },
   get PUSH_CFG() { return PUSH_CFG; },
   get RTY_CFG() { return RTY_CFG; },
+  // גרסה חדשה — הרענון ממתין לסוף המילוי שבדשבורד, ואחריו המסך חוזר בלי למלא שוב
+  get swCalm() { return shell.calm; },
+  get swBeforeReload() { return cheerKeep; },
   get saveRefresh() { return saveRefresh; }
 });
 
