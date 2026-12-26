@@ -42,14 +42,6 @@ document.addEventListener('visibilitychange', function () {
   if (_hidAt && Date.now() - _hidAt > CHEER_AWAY_MS) { _fresh = true; cheerCheck(); }
 });
 
-// רענון של גרסה חדשה מיד אחרי המילוי (swBeforeReload) — אינו כניסה: המסך חוזר במצבו הסופי, בלי למלא שוב ובלי קונפטי.
-var DONE_KEY = 'g_filled', _back = false;
-try { _back = sessionStorage.getItem(DONE_KEY) === '1'; sessionStorage.removeItem(DONE_KEY); } catch (e) { /* בלי אחסון — כמו כניסה */ }
-function cheerKeep() {
-  if (document.hidden || _fresh || state.screen !== 'dash') return;
-  try { sessionStorage.setItem(DONE_KEY, '1'); } catch (e) { /* */ }
-}
-
 // הדשבורד מוסר את המצב בכל ציור: 0 — לפני היעד · 1 — היעד הושג · 2 — גם הבונוס. _shown — בחודש המוצג, ו-_now — בחודש של היום.
 var _now = 0, _shown = 0;
 function cheerLevel(collected, target, goal) {
@@ -59,7 +51,6 @@ function cheerLevel(collected, target, goal) {
 function cheerCheck() {
   if (state.screen !== 'dash') return;
   var cur = state.month === monthKeyOf(dayToday());
-  if (_back) { _back = _fresh = false; _level = _now; }
   motionDraw(cur && _fresh);
   if (!cur || _wait) return;
   if (!_fresh && _now <= _level) { _level = _now; return; }
@@ -118,4 +109,4 @@ function confetti() {
   })(t0);
 }
 
-export { bonusHTML, bonusOf, cheerCheck, cheerKeep, cheerLevel, cheerMonth };
+export { bonusHTML, bonusOf, cheerCheck, cheerLevel, cheerMonth };
