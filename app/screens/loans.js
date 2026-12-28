@@ -123,7 +123,7 @@ function stackColHTML(o, max, what) {
 }
 var FC_MONTHS = 3;
 function track(list, what, max) {
-  return '<div class="fl-scroll" tabindex="0"><div class="fl-track">' + list.slice().reverse().map(function (x) { return stackColHTML(x, max * 1.2, what); }).join('') + '</div></div>';
+  return '<div class="fl-hist"><div class="fl-scroll" tabindex="0"><div class="fl-track">' + list.slice().reverse().map(function (x) { return stackColHTML(x, max * 1.2, what); }).join('') + '</div></div></div>';
 }
 function legendHTML(plan) {
   return '<div class="fl-legend ln-lg-bot"><div class="fl-lg"><span><i class="ln-k dbar"></i>הסדר או תאריך</span><span><i class="ln-k ibar"></i>צ׳קים</span>' +

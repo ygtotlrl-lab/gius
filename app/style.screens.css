@@ -428,9 +428,6 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .ix-nested .ix-head b{font-size:var(--fs-4)}
 /* תווית מעל עמודה — כל שורה ממורכזת, גם כשמתחתיה «מתוך» */
 .fl-vals b{text-align:center}
-.ln-charts h2{margin-bottom:0}
-.ln-chart-in{padding:0 var(--sp-5) var(--sp-5)}
-.ln-charts .fl-hist{background:none;padding:0}
 .ln-fc-chart .fl-track .fl-col{flex-basis:calc(100cqi / 3)}
 .ln-kic{display:inline-flex;vertical-align:middle;color:var(--brand-ink)} .ln-kic .ico{width:20px;height:20px}
 /* צפי ההחזרים — כל העמודות הן צפי, ולכן בלי המסגרת המקווקות של החודשים המתוכננים */

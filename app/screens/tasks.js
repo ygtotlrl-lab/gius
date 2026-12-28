@@ -45,7 +45,7 @@ function tasksOf(who, stage) {
   });
 }
 
-// ── «בעבודה» בחלקים: החודש הקרוב · עבר זמנן · ללא תאריך · מאוחר יותר ──
+// ── «בעבודה» בחלקים: החודש הקרוב · באיחור · ללא תאריך · מאוחר יותר ──
 function sectionOf(t) {
   if (!t.due_date) return 'none';
   var today = dayToday();

@@ -10,7 +10,7 @@ import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { flowHTML } from '../debt.js';
 import { dueCls } from './tasks.js';
-import { donorName, emptyBox, gSortGroups, gSortTxns, ils, initials, monthAmount, monthLabel, monthTxnsInit,
+import { donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
          assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetBonus, targetDefault, txnSoLabel, txnWhen } from '../domain.js';
 
 // הסף בהודעת המומנטום הוא «גדול או שווה» — «גדול» משנה בשקט את ההודעה בקצה הטווח.
@@ -64,10 +64,6 @@ function sectionIcon(name) {
   return 'tag';
 }
 
-// האדם — ראשי התיבות בעיגול, כמו בכרטיסים; ו«ללא שגריר» — דמות
-var NO_AMB = 'ללא שגריר';
-function whoMark(name) { return name === NO_AMB ? icon('user') : '<b class="lc">' + esc(initials(name)) + '</b>'; }
-
 // שורה רזה אחת: אייקון · שם · פס · אחוז · סכום — עמודות משותפות, והפסים מתחילים ונגמרים באותו קו.
 function breakdownHTML(rows, total, mark) {
   if (!rows.length) return emptyBox('dash', 'אין עדיין תשלומים בחודש זה');
@@ -82,15 +78,14 @@ function breakdownHTML(rows, total, mark) {
   }).join('') + '</div>';
 }
 
-// המשימות בעבודה — אריח לכל אחראי: העיגול והשם, המספר, ומה דחוף — מה שעבר זמנו ומה שמועדו בשבוע הקרוב; מנותב למסך המשימות.
+// המשימות בעבודה — אריח לכל אחראי: המספר בעיגול, השם, ומה דחוף — מה שעבר זמנו ומה שמועדו בשבוע הקרוב; מנותב למסך המשימות.
 function tasksHTML() {
   var st = STAGES[0].id;
   return '<div class="who-grid">' + assigneeNames().map(function (who) {
     var list = state.tasks.filter(function (t) { return t.assignee === who && t.stage === st; });
     var cnt = function (c) { return list.filter(function (t) { return dueCls(t.due_date) === c; }).length; }, late = cnt(' late'), soon = cnt(' soon');
     return '<button class="who-card" data-act="dash-who" data-who="' + esc(who) + '">' +
-      '<span class="who-hd"><span class="brk-ic">' + whoMark(who) + '</span><b>' + esc(who) + '</b></span>' +
-      '<span class="who-total" aria-label="' + list.length + ' משימות ' + esc(st) + '">' + list.length + '</span>' +
+      '<span class="who-total" aria-label="' + list.length + ' משימות ' + esc(st) + '">' + list.length + '</span><b>' + esc(who) + '</b>' +
       '<span class="who-due">' + (late ? '<span class="late">' + late + ' באיחור</span>' : '') + (soon ? '<span class="soon">' + soon + ' השבוע</span>' : '') +
         (late || soon ? '' : '<span>אין דחופות</span>') + '</span></button>';
   }).join('') + '</div>';
@@ -133,7 +128,7 @@ function viewDash() {
       breakdownHTML(groupBy(txns, function (t) { return pledgeField(t, 'section'); }, 'ללא סעיף'), collected, function (k) { return icon(sectionIcon(k)); }) +
     '</section>' +
     '<section class="card"><h2>פילוח שגרירים</h2>' +
-      breakdownHTML(groupBy(txns, function (t) { return pledgeField(t, 'ambassador'); }, NO_AMB), collected, whoMark) +
+      breakdownHTML(groupBy(txns, function (t) { return pledgeField(t, 'ambassador'); }, 'ללא שגריר'), collected, function () { return icon('user'); }) +
     '</section>' +
   '</div>';
 
