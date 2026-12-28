@@ -7,6 +7,7 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
          MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
+import { debtKindsHTML } from '../debt.js';
 import { feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
@@ -142,7 +143,7 @@ function chartsBodyHTML() {
   return '<div class="ln-wsec"><h3>צפי ההחזרים לרבעון הקרוב<span class="sp">סה״כ ' + esc(ils(fcTot)) + '</span></h3>' +
       '<div class="ln-fc-chart">' + track(fc, 'החזרים', fmax) + '</div>' + legendHTML(false) + '</div>' +
     '<div class="ln-wsec"><h3>החוב בסוף כל חודש<span class="sp">היום ' + esc(ils(loanDebt(cur))) + '</span></h3>' +
-      track(debt, 'החוב', dmax) + legendHTML(true) + '</div>';
+      track(debt, 'החוב', dmax) + legendHTML(true) + '</div>' + debtKindsHTML();
 }
 
 // ── תאריכי פירעון — הסדר או תאריך: הלוואה שנקבע לה מועד — שורה אחת, ובתשלומים — שורה לכל תשלום שיש לו תאריך

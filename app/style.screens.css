@@ -111,7 +111,6 @@
 @media (min-width:640px){.f2{grid-template-columns:1fr 1fr}}
 @media (min-width:640px){.notes{grid-template-columns:1fr 1fr}}
 @media (min-width:900px){.notes{grid-template-columns:repeat(3,1fr)}}
-@media (min-width:900px){.who-grid{grid-template-columns:repeat(3,1fr)}}
 @media (min-width:900px){.fab{bottom:26px}}
 /* במסך רחב הסרגל עולה לראש המסך והכפתור הצף נשאר בתחתית — הטוסט מעליו בלבד. */
 @media (min-width:900px){:root{--toast-bottom:calc(26px + 60px + 10px)}}
@@ -409,8 +408,6 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .ix .fl-bar.inc::after,.ix .fl-bar.rep::after{content:"";position:absolute;inset:0;transform:translateY(100%);background:linear-gradient(#fff0,#ffffffe6 50%,#fff0)}
 .ix-dot{position:absolute;left:50%;bottom:calc(var(--v) * 100%);width:9px;height:9px;border-radius:50%;background:var(--text);border:2px solid var(--card-2);transform:translate(-50%,50%);z-index:3}
 .ix-dot b{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;white-space:nowrap;color:var(--text);text-shadow:0 0 3px var(--card-2),0 0 3px var(--card-2)}
-.ix-head small.ix-sub{display:block;margin-top:var(--sp-1);font-weight:700}
-.ix-sub .up{color:var(--bad)} .ix-sub .down{color:var(--ok)} .ix-sub .int{color:var(--warn)}
 
 /* הלוואות נטו — העמודה כולה חיוורת בגובה הסכום המלא, והחלק המודגש בתחתיתה */
 .fl-bar.ghost.loan{background:var(--bad-soft)} .fl-bar.ghost.rep{background:var(--ok-soft)}
@@ -427,20 +424,11 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .fl-legend.fl-legend-below{margin:var(--sp-5) 0 0}
 .fl-legend i.ghost + i.ghost-rep{margin-inline-start:-6px}
 /* מדדי הסוגים — כפתור לכל סוג, זה מעל זה בתחתית המדד הכללי; פתוח — המדד מתחת לכפתור */
-.ix-subs{display:grid;gap:var(--sp-4);margin-top:var(--sp-6)}
-.ix-sub-wrap{border:1px solid var(--border);border-radius:var(--r-6);background:var(--card);overflow:hidden}
-.ix-sub-wrap.open{border-color:var(--brand-fill)}
-.ix-btn{display:flex;align-items:center;gap:var(--sp-5);width:100%;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer;padding:var(--sp-5) var(--sp-6)}
-.ix-btn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1);font-weight:800;font-size:var(--fs-4)}
-.ix-btn-t small{font-size:var(--fs-2);font-weight:700}
-.ix-btn-t small.up{color:var(--bad)} .ix-btn-t small.down{color:var(--ok)}
-.ix-btn-c{color:var(--text-3)} .ix-btn-c .ico{width:20px;height:20px}
-.ix-nested{padding:0 var(--sp-5) var(--sp-5)}
+.ix-nested{padding:0}
 .ix-nested .ix-head b{font-size:var(--fs-4)}
 /* תווית מעל עמודה — כל שורה ממורכזת, גם כשמתחתיה «מתוך» */
 .fl-vals b{text-align:center}
 .ln-charts h2{margin-bottom:0}
-.ln-charts .ix-subs{margin-top:var(--sp-5)}
 .ln-chart-in{padding:0 var(--sp-5) var(--sp-5)}
 .ln-charts .fl-hist{background:none;padding:0}
 .ln-fc-chart .fl-track .fl-col{flex-basis:calc(100cqi / 3)}
@@ -769,11 +757,6 @@ button.ln-dot{background:none;border:0;padding:0;font:inherit;color:inherit;curs
 .ix-dots.ln-dash{margin:0 0 var(--sp-6);padding:0;border:0}
 .ix-dots .cs-dots{grid-template-columns:repeat(var(--n,5),minmax(0,1fr));margin:0;padding:0;border:0}
 /* שני הכפתורים של סוגי ההלוואות — בשורה אחת, והמדד שנפתח מתחתיהם */
-.ix-kbtn{justify-content:space-between;text-align:start;padding:var(--sp-4) var(--sp-5)}
-.ix-kbtn .ix-btn-t{font-size:var(--fs-3)}
-.ix-kbtn.on{box-shadow:inset 0 0 0 2px var(--brand-fill)}
-.ix-kbtns + .ix-sub-wrap,.ix-sub-wrap + .ix-sub-wrap{margin-top:var(--sp-5)}
-.ix-sub-wrap > .ix-nested{padding:var(--sp-5)}
 /* העיגולים — במסגרת רכה משלהם, ברווח מהגרף ומהמקרא שמעליהם: שלושת עיגולי הסך וארבעת עיגולי הממוצע בשורה אחת, וקו מפריד ביניהם;
    בטלפון — הסך בשורה והממוצע בשורה שמתחתיה, והקו ביניהן */
 .ix-dots2{display:flex;gap:var(--sp-5);margin:var(--sp-7) 0 var(--sp-6);padding:var(--sp-5);background:var(--card-2);border-radius:var(--r-6)}
@@ -787,9 +770,6 @@ button.ln-dot{background:none;border:0;padding:0;font:inherit;color:inherit;curs
 .fl-lg > .fl-lg-fin{background:none;border:0;padding:var(--sp-1) 0;font-size:var(--fs-2);color:var(--text-3)}
 .fl-legend i.fl-sw.int{background:linear-gradient(to top,var(--warn) 50%,color-mix(in srgb,var(--warn) 38%,var(--card)) 50%);vertical-align:-1px;margin-inline-end:var(--sp-2)}
 /* הכפתור — הטקסט נשבר לשורות ואינו נכנס מתחת לחץ; והחץ בתא משלו, ממורכז לגובה (svg בתוך span רגיל יושב על קו הבסיס ונמוך מהאמצע) */
-.ix-kbtn .ix-btn-t{flex:1;min-width:0}
-.ix-kbtn .ix-btn-c{flex:none;display:grid;place-items:center;align-self:center}
-.ix-kbtn .ix-btn-c .ico{display:block}
 /* בורר סוג ההחזר — בדיוק בגובה שדה הסכום: הכפתורים בשורה אחת, בלי שבירת התווית */
 .ln-p1-row .inp,.ln-p1-row .combo-q,.ln-f-kind .ln-seg{box-sizing:border-box;height:calc(2 * var(--sp-5) + var(--fs-4) * 1.5 + 2px);min-height:0}
 .ln-f-kind .ln-seg{padding:var(--sp-1)}

@@ -436,5 +436,5 @@ function saveTask(id) {
   return insert(TBL, Object.assign(row, { sort: nextSort(state.tasks) }));
 }
 
-export { tasksStarred, tasksStarRefresh, dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep,
+export { dueCls, tasksStarred, tasksStarRefresh, dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep,
          taskSubToggle, tasksBodyHTML, tasksShare, viewTasks };

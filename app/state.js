@@ -35,7 +35,6 @@ var state = {
   // מיון ההלוואות — name · taken · end · status.
   loansQ: '', loansStatus: '', loansSort: '', loansOpen: null, // loansOpen — חלון ההלוואה ('new' — הלוואה חדשה)
   lnWin: '', // החלון שנפתח מהכפתורים: 'chart' (גרף הלוואות) · 'due' (תאריכי פירעון)
-  ixOpen: {}, // מדדי הסוגים שבדשבורד — סגורים, ולחיצה פותחת
   // משימות — האחראי שנבחר, והרשימה שנפתחה (שלב), או null לשלושת הכרטיסים.
   tasks_ui: { who: '', q: '', extra: '' }
 };
