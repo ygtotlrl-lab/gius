@@ -11,7 +11,7 @@
   "theme_color": "#1c7278",
   "lang": "he",
   "dir": "rtl",
-  "orientation": "portrait",
+  "orientation": "any",
   "icons": [
     { "src": "icons/icon-192.edb680d1.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.7f9e73d9.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
