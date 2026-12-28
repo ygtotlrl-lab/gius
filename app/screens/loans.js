@@ -1,6 +1,6 @@
 // app/screens/loans.js — הלוואות
 import { richHTML, richShow } from '../../core/rich.js';
-import { dayToday, readNum } from '../../core/util.js';
+import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
@@ -8,6 +8,7 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
+import { stepsBad, stepsDay, stepsField, stepsList, stepsOpen } from '../../core/steps.js';
 import { feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
@@ -453,14 +454,52 @@ function delLoanMove(id) {
   });
 }
 
-// תנועה — החזר: סכום ותאריך (חובה; ברירת המחדל — היום) והערה. הגדלת ההלוואה — בסכום שלה.
-function addLoanMove(id) {
-  var amount = readNum($('#lm-amt'), 0);
-  if (!(amount > 0)) { toast(MSG_NEED_MOVE_AMOUNT, null, 'warn'); return; }
-  if (!val('lm-date')) { toast(MSG_NEED_MOVE_DATE, null, 'warn'); return; }
-  var p = { fee_at: Date.now(), loan_client_id: id, amount: amount, move_date: nullable(val('lm-date')), note: nullable(val('lm-note')), sort: nextSort(movesOf(id)) };
-  return moveWhen(id, p, function () { return insert('g_loan_moves', p); });
-}
+// ── תנועה חדשה — החזר: בשלבים, כמו בבנק (core/steps.js): פרטי ההחזר ⟵ ממתי הוא משפיע על דמי ההתפשרות (רק בהלוואה שיש לה) ⟵ אישור.
+// הגדלת ההלוואה — בסכום שלה ──
+function loanById(id) { return state.loans.filter(function (x) { return x.client_id === id; })[0]; }
+function moveHasFee(l) { return !!l && !loanIsChecks(l) && loanHasFee(l); }
+var ST_MV = {
+  title: 'פרטי ההחזר',
+  html: function (d) {
+    return stepsField('כמה הוחזר?', '<input id="lm-amt" data-amt type="text" inputmode="decimal" autocomplete="off" value="' + esc(d.amount || '') + '">', 'נותר להחזיר ' + ils(loanLeft(loanById(d.id), curMonth()))) +
+      stepsField('מתי?', '<input id="lm-date" type="date" value="' + esc(d.date) + '">') +
+      stepsField('הערה', '<input id="lm-note" type="text" autocomplete="off" placeholder=" " value="' + esc(d.note) + '">');
+  },
+  read: function (d) { d.amount = readNum($('#lm-amt'), 0); d.date = val('lm-date'); d.note = val('lm-note'); },
+  check: function (d) {
+    if (!(d.amount > 0)) { stepsBad(MSG_NEED_MOVE_AMOUNT, 'lm-amt'); return false; }
+    if (!d.date) { stepsBad(MSG_NEED_MOVE_DATE, 'lm-date'); return false; }
+    return true;
+  },
+  chip: function (d) { return ils(d.amount); },
+  sum: function (d) { return [['כמה', ils(d.amount)], ['מתי', stepsDay(d.date)]].concat(d.note ? [['הערה', d.note]] : []); }
+};
+function mvFrom(d) { var m = monthKeyOf(d.date); return monthLabel(d.when === 'next' ? shiftMonth(m, 1) : m); }
+var ST_MV_FEE = {
+  title: 'ממתי לחשב את דמי ההתפשרות לפי הקרן החדשה?',
+  html: function (d) {
+    var m = monthKeyOf(d.date);
+    return stepsList([{ rows: [{ id: 'now', name: 'כבר מהחודש', sub: 'דמי ההתפשרות של ' + monthLabel(m) + ' — לפי הקרן החדשה', on: d.when === 'now' },
+                               { id: 'next', name: 'רק מהחודש הבא', sub: 'מ' + monthLabel(shiftMonth(m, 1)) + ', והחודש הזה נשאר כמו שהוא', on: d.when === 'next' }] }]);
+  },
+  pick: function (d, v) { d.when = v; },
+  chip: function (d) { return d.when === 'now' ? 'כבר מהחודש' : 'מהחודש הבא'; },
+  sum: function (d) { return [['דמי ההתפשרות לפי הקרן החדשה', 'מ' + mvFrom(d)]]; }
+};
+var MV = {
+  title: 'הוספת תנועה', okLab: 'מאשר תנועה', againLab: 'תנועה נוספת',
+  sub: function (d) { return lenderOf(loanById(d.id)); },
+  steps: function (d) { return moveHasFee(loanById(d.id)) ? [ST_MV, ST_MV_FEE] : [ST_MV]; },
+  save: function (d) {
+    var ok = false, p = { fee_at: Date.now(), loan_client_id: d.id, amount: d.amount, move_date: d.date, note: nullable(d.note), sort: nextSort(movesOf(d.id)) };
+    if (moveHasFee(loanById(d.id))) p.fee_now = d.when === 'now';
+    return runSave(function () { return insert('g_loan_moves', p).then(function (r) { ok = true; return r; }); }, '').then(function () { return ok; });
+  },
+  done: function (d) { return { t: navigator.onLine ? 'ההחזר נרשם' : MSG_SAVED_LOCAL, big: ils(d.amount), sub: lenderOf(loanById(d.id)) }; },
+  again: function (d) { return mvNew(d.id); }
+};
+function mvNew(id) { return { id: id, amount: 0, date: dayToday(), note: '', when: '' }; }
+function loanMoveNew(id) { if (loanById(id)) stepsOpen(MV, mvNew(id)); }
 
 // ── טופס ההלוואה ──
 // סוג: בתשלומים — מספר · סכום לתשלום · חודש התשלום הראשון (רשות), ו«התשלומים אינם שווים» — סכום לכל צ׳ק;
@@ -580,12 +619,7 @@ function loanMovesHTML(l) {
   // בתשלומים — לוח התשלומים בלבד: אין תנועות שאינן צפויות. תנועות ישנות, אם נרשמו — לקריאה ולעריכה
   if (l.kind === 'checks') return checksHTML(l, moves) + (moves.length ? '<h3>תנועות שנרשמו<span class="cnt">' + moves.length + '</span></h3>' + movesRowsHTML(moves) : '');
   return planBoardHTML(l) + '<h3>תנועות תשלומים<span class="cnt">' + moves.length + '</span></h3>' +
-    '<div class="lm-add">' +
-      '<input class="inp lm-amt" data-amt id="lm-amt" inputmode="decimal" placeholder="סכום *" aria-label="סכום התנועה">' +
-      '<input class="inp lm-date" id="lm-date" type="date" value="' + esc(dayToday()) + '" aria-label="תאריך התנועה">' +
-      '<input class="inp lm-note" id="lm-note" placeholder="הערה" aria-label="הערה לתנועה">' +
-      '<button class="btn sm" data-act="loan-move-add" data-id="' + id + '" data-ksave>' + icon('plus') + 'הוספה</button>' +
-    '</div>' +
+    '<button class="btn soft lm-new" data-act="loan-move-new" data-id="' + id + '">' + icon('plus') + 'הוספת תנועה</button>' +
     (moves.length ? movesRowsHTML(moves) : emptyHint('אין עדיין תנועות בהלוואה'));
 }
 // בהסדר או תאריך בתשלומים — לוח התשלומים, מעל התנועות: תאריך · סכום · נפרע (התנועות מכסות לפי הסדר) או מה שנשאר
@@ -889,4 +923,4 @@ function saveLoan(id, when) {
   return (id ? update('g_loans', id, row) : insert('g_loans', row)).then(function (r) { state.loansOpen = null; return r; });
 }
 
-export { delLoanMove, addLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans };
+export { delLoanMove, loanMoveNew, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans };

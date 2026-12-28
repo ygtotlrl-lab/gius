@@ -20,18 +20,19 @@ import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, initial
          lookupPut, lookupRows, mirrorHasData, monthKeyOf, pendRowKey, pledgeById, rowPendingKey,
          shiftMonth, softDelete, stripRows, syncNow, tableMeta, update, viewBare, canSettings } from './domain.js';
 import { icon } from './icons.js';
+import { STEPS_ACTIONS } from '../core/steps.js';
 import { cheerCheck, cheerMonth } from './cheer.js';
 import { motionHeld, motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
-import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
+import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payNew, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
          soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, planShare, savePlan, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
 import { brokerAdd, brokerOpen, brokerRm, brokerSave, brokerSync } from './broker.js';
 import { feeStepAdd, feeStepRm, feeSync, feeWhenPick } from './fees.js';
-import { addLoanMove, delLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
+import { loanMoveNew, delLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
 import { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtMethodPick, shtOpen, shtRefresh,
          shtStatusPick, shtStep, shtGiveHTML, viewShtarot } from './screens/shtarot.js';
 import { formBudget, formEvent, saveBudget, saveEvent, viewBudget } from './screens/budget.js';
@@ -386,7 +387,7 @@ var DOM_ACTIONS = {
     return runSave(function () { return savePledge(el.dataset.id, el.dataset.donor); }, 'ההתחייבות נשמרה');
   },
   'pledge-del': function (el) { return delAsk(MSG_DEL_PLEDGE, 'g_pledges', el.dataset.id); },
-  'pay-new': function (el) { formPay(null, el.dataset.pledge, el.dataset.donor); },
+  'pay-new': function (el) { payNew(el.dataset.donor, el.dataset.pledge); },
   'method-pick': function (el) { if (/^(sht|sc)-/.test(el.dataset.target)) return shtMethodPick(el); methodPick(el); },
   'pay-edit': function (el) { var t = findIn(state.txns, el.dataset.id); if (t) formPay(t); },
   'pay-save': function (el) {
@@ -475,7 +476,7 @@ var DOM_ACTIONS = {
   // מדד של סוג הלוואה בדשבורד — נפתח ונסגר בכפתור שלו
   // מחלון «תאריכי פירעון» — חלון ההלוואה נפתח מעליו
   'loan-open': function (el) { state.loansOpen = el.dataset.id; render(); },
-  'loan-move-add': function (el) { return runSave(function () { return addLoanMove(el.dataset.id); }, MSG_SAVED_OK); },
+  'loan-move-new': function (el) { loanMoveNew(el.dataset.id); },
   'loan-move-edit': function (el) { var m = findIn(state.loanMoves, el.dataset.id); if (m) formLoanMove(m); },
   'loan-move-save': saver(saveLoanMove, MSG_SAVED_OK),
   'loan-move-del': function (el) { return delLoanMove(el.dataset.id); },
@@ -576,7 +577,7 @@ var DOM_ACTIONS = {
 };
 
 // ── מאזינים גלובליים ──
-Object.assign(DOM_ACTIONS, GAUTH_ACTIONS, DATEPAIR_ACTIONS);
+Object.assign(DOM_ACTIONS, GAUTH_ACTIONS, DATEPAIR_ACTIONS, STEPS_ACTIONS);
 actWire(DOM_ACTIONS);
 
 // החיפוש מרנדר רק את הרשימה — רינדור מלא בונה מחדש את השדה ומאבד את הפוקוס אחרי כל תו.
@@ -634,7 +635,6 @@ document.addEventListener('change', function (e) {
   }
   // שייכות — בטופס הכרטיס; נשמרת עם השמירה.
   if (el.dataset.chg === 'aff-pick') { var ch = el.closest('.chip'); if (ch) ch.classList.toggle('on', el.checked); return; }
-  if (el.dataset.chg === 'pay-pledge') { payPledgePick(el); return; }
 });
 
 // focusin ולא focus — focus אינו עולה בעץ, ומאזין על השדה עצמו מת עם חלון הדו-שיח שנבנה מחדש.
