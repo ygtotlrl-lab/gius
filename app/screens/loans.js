@@ -180,7 +180,7 @@ function dueBodyHTML() {
   items.forEach(function (it) { var g = it.late ? '' : it.m; tot[g] = (tot[g] || 0) + it.a; });
   var grp = function (it) { return (it.late ? 'באיחור — עבר המועד ולא נרשם החזר' : monthLabel(it.m)) + ' · ' + ils(tot[it.late ? '' : it.m]); };
   return h + '<div class="rc-list">' + receiptHTML(items.map(function (it) {
-    return { group: grp(it), date: it.d, n: it.a, method: it.v[1], ico: icon(it.v[2]),
+    return { group: grp(it), date: it.d, n: it.a, sign: '', method: it.v[1], ico: icon(it.v[2]),
              dashed: it.late, cls: it.late ? 'ln-late' : '',
              who: esc(lenderOf(it.l)), sub: esc(it.sub), act: 'loan-open', id: it.l.client_id };
   })) + '</div></div>';
@@ -212,7 +212,7 @@ function monthBodyHTML(k) {
   var h = '<div class="ln-wsec"><h3>' + esc(monthLabel(curMonth())) + '<span class="cnt">' + items.length + '</span><span class="sp">' + esc(ils(total)) + '</span></h3>';
   if (!items.length) return h + emptyBox('loans', k === 'add' ? 'אין עדיין הלוואות החודש' : 'אין עדיין החזרים החודש') + '</div>';
   return h + '<div class="rc-list">' + receiptHTML(items.map(function (it) {
-    return { date: it.d, n: it.a, method: it.v[1], ico: icon(it.v[2]), who: esc(lenderOf(it.l)), cls: k === 'add' ? 'ln-new' : '', act: 'loan-open', id: it.l.client_id };
+    return { date: it.d, n: it.a, sign: '', method: it.v[1], ico: icon(it.v[2]), who: esc(lenderOf(it.l)), cls: k === 'add' ? 'ln-new' : '', act: 'loan-open', id: it.l.client_id };
   })) + '</div></div>';
 }
 function auxBodyHTML(k) { return k === 'chart' ? chartsBodyHTML() : MONTH_WIN[k] ? monthBodyHTML(k) : dueBodyHTML(); }
