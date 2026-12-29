@@ -12,7 +12,7 @@ import { GAUTH_ACTIONS, gauthAccountOpen, gauthClientOpts, gauthGate, gauthHeade
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, goTake, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
 import { KV_TABLE, LK_BROKER, MORE, MSG_BROKER_USED, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_EVENT, MSG_DEL_DONOR, MSG_DEL_LOAN, MSG_DEL_LOOKUP,
-         MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
+         MSG_DEL_NOTE, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
          TABS, APP_FIRST_MONTH, SHT_PAGE, MSG_CALL_SAVED, MSG_DELETED, MSG_GOAL_BONUS_SAVED, MSG_GOAL_DEFAULT_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_SHT_MOVED, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
 import { S, shell, state } from './state.js';
@@ -25,14 +25,14 @@ import { cheerCheck, cheerMonth } from './cheer.js';
 import { motionHeld, motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
-import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, saveDonor, savePay, savePledge, soSync,
+import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, saveDonor, savePledge, soPartSet, soPartsDraw, soSync,
          soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, planShare, savePlan, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
 import { brokerAdd, brokerOpen, brokerRm, brokerSave, brokerSync } from './broker.js';
 import { feeStepAdd, feeStepRm, feeSync, feeWhenPick } from './fees.js';
-import { loanMoveNew, delLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
+import { loanMoveNew, delLoanMove, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, loansBodyHTML, saveLoan, setCount, viewLoans } from './screens/loans.js';
 import { callById, callStatusPick, formCall, formShtar, personById, saveCall, saveShtar, shtCallSave, shtClose, formNext, saveNext, shtNextTo, shtListHTML, shtMethodPick, shtOpen, shtRefresh,
          shtStatusPick, shtStep, shtGiveHTML, viewShtarot } from './screens/shtarot.js';
 import { formBudget, formEvent, saveBudget, saveEvent, viewBudget } from './screens/budget.js';
@@ -394,10 +394,6 @@ var DOM_ACTIONS = {
   'pay-new': function (el) { payNew(el.dataset.donor, el.dataset.pledge); },
   'method-pick': function (el) { if (/^(sht|sc)-/.test(el.dataset.target)) return shtMethodPick(el); methodPick(el); },
   'pay-edit': function (el) { var t = findIn(state.txns, el.dataset.id); if (t) formPay(t); },
-  'pay-save': function (el) {
-    return runSave(function () { return savePay(el.dataset.id, el.dataset.pledge); }, 'התשלום נשמר');
-  },
-  'pay-del': function (el) { return delAsk(MSG_DEL_PAY, 'g_txns', el.dataset.id); },
 
   // ── תכנית ──
   'plan-share': function (el) { planShare(el.dataset.amb); },
@@ -482,7 +478,6 @@ var DOM_ACTIONS = {
   'loan-open': function (el) { state.loansOpen = el.dataset.id; render(); },
   'loan-move-new': function (el) { loanMoveNew(el.dataset.id); },
   'loan-move-edit': function (el) { var m = findIn(state.loanMoves, el.dataset.id); if (m) formLoanMove(m); },
-  'loan-move-save': saver(saveLoanMove, MSG_SAVED_OK),
   'loan-move-del': function (el) { return delLoanMove(el.dataset.id); },
   'event-new': function () { formEvent(null); },
   'event-edit': function (el) { var e = findIn(state.events, el.dataset.id); if (e) formEvent(e); },
@@ -594,7 +589,8 @@ document.addEventListener('input', function (e) {
   if (el.dataset.inp === 'tasks-q') { state.tasks_ui.q = el.value; tasksRefresh(); }
   if (el.dataset.inp === 'dtp-time') dtInput(el);
   if (el.dataset.inp === 'sht-q') { state.sht.q = el.value; state.sht.lim = 0; shtListRefresh(); }
-  if (el.dataset.inp === 'pay-so') soSync();
+  if (el.dataset.inp === 'pay-so') { soPartsDraw(); soSync(); }
+  if (el.dataset.inp === 'so-part') { soPartSet(el); }
   if (el.dataset.inp === 'ck-sync') { ckSync(); intSync('p'); planSync(); feeSync(); }
   if (el.dataset.inp === 'plan-sync') planSync();
   if (el.dataset.inp === 'fee') feeSync();
@@ -626,7 +622,8 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'sht-amb-f') { state.sht.amb_f = el.value; state.sht.lim = 0; render(); return; }
   if (el.dataset.chg === 'cards-pf') { state.cards.pf = el.value; cardsRefresh(); return; }
   if (el.dataset.chg === 'note-color') { noteColorPick(el.value); return; }
-  if (el.dataset.chg === 'so-uneq') { soUneqToggle(el.dataset.px); return; }
+  if (el.dataset.chg === 'when-date') { soPartsDraw(); return; }
+  if (el.dataset.chg === 'so-uneq') { soUneqToggle(); return; }
   if (el.dataset.chg === 'so-free') { soFreeToggle(el.dataset.px); return; }
   if (el.dataset.chg === 'ck-sync' || el.dataset.chg === 'ck-uneq') { ckSync(); return; }
   // שייכות — בטופס הכרטיס; נשמרת עם השמירה.

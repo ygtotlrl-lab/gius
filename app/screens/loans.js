@@ -3,12 +3,12 @@ import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
-import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
-         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT, MSG_NEED_LOAN_PICK, METHOD_SO, METHOD_DEBIT } from '../constants.js';
+import { MSG_SAVED_OK, APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
+         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, MSG_NEED_LOAN_PICK, METHOD_SO, METHOD_DEBIT } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
-import { stepsBad, stepsDay, stepsDress, stepsField, stepsForm, stepsList, stepsNote, stepsOpen, stepsWhen } from '../../core/steps.js';
+import { stepsBad, stepsDay, stepsEdit, stepsField, stepsList, stepsNote, stepsOpen, stepsWhen } from '../../core/steps.js';
 import { feeAsk, feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
@@ -406,34 +406,26 @@ function checksHTML(l, moves) {
   }).join('') + '</div>';
 }
 
-// עריכת תשלום — סכום · תאריך · אמצעי · הערה, ומחיקה.
+// עריכת תשלום — אותם עמודים כמו בהוספה, האמצעי מתחת לפרטים, ומחיקה.
 function formLoanMove(m) {
-  openModal(TTL_MOVE_EDIT,
-    stepsForm(stepsField('כמה שולם?', '<input data-amt id="lm-e-amt" type="text" inputmode="decimal" autocomplete="off" value="' + esc(m.amount) + '">') +
-      stepsWhen('lm-e-date', m.move_date) + stepsNote('lm-e-note', m.note) +
-      '<input type="hidden" id="lm-e-method" value="' + esc(m.method || '') + '">' + payGridHTML('lm-e-method', m.method || '', [METHOD_SO, METHOD_DEBIT])),
-    '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
-    '<button class="btn danger" data-act="loan-move-del" data-id="' + esc(m.client_id) + '">מחיקה</button>' +
-    '<button class="btn" data-act="loan-move-save" data-id="' + esc(m.client_id) + '" data-ksave>' + icon('save') + 'שמירה</button>');
-  stepsDress(document.getElementById('modal'));
-}
-
-function saveLoanMove(id) {
-  var amount = readNum($('#lm-e-amt'), 0), m = state.loanMoves.filter(function (x) { return x.client_id === id; })[0] || {};
-  if (!(amount > 0)) { toast(MSG_NEED_MOVE_AMOUNT, null, 'warn'); return; }
-  // תנועה ישנה בלי תאריך — אפשר לערוך בה את השאר
-  if (!val('lm-e-date') && m.move_date) { toast(MSG_NEED_MOVE_DATE, null, 'warn'); return; }
-  var p = { amount: amount, move_date: nullable(val('lm-e-date')), method: nullable(val('lm-e-method')), note: nullable(val('lm-e-note')) };
-  var save = function () { return update('g_loan_moves', id, p); };
-  if (+m.amount === amount && (m.move_date || null) === p.move_date) return save();
-  p.fee_at = Date.now();
-  return moveWhen(m.loan_client_id, p, save, +m.amount === amount ? 'תאריך התשלום משתנה.' : 'סכום התשלום משתנה מ־' + ils(m.amount) + ' ל־' + ils(amount) + '.');
-}
-// החזר בהלוואה שיש לה דמי התפשרות — שואלים ממתי הוא משפיע עליהם; והשאר נשמר מיד
-function moveWhen(lid, p, save, txt) {
-  var l = state.loans.filter(function (x) { return x.client_id === lid; })[0];
-  if (!l || !p.move_date || loanIsChecks(l) || !loanHasFee(l)) return save();
-  feeWhen(monthKeyOf(p.move_date), txt || 'החזר של ' + ils(p.amount) + ' מקטין את הקרן.', function (w) { p.fee_now = w === 'now'; return save(); });
+  var changed = function (d) { return +m.amount !== d.amount || (m.move_date || '') !== d.date; };
+  stepsEdit({
+    title: 'עריכת תשלום', page: 'פרטי התשלום', parts: [ST_MV, ST_MV_HOW],
+    chips: function () { return [lenderOf(loanById(m.loan_client_id))]; },
+    // שינוי בסכום או בתאריך משנה את הקרן — ובהלוואה שיש לה דמי התפשרות, שואלים ממתי הוא משפיע עליהם
+    ask: function (d, go) {
+      if (d.when || !changed(d) || !d.date || !moveHasFee(loanById(m.loan_client_id))) return false;
+      feeAsk(monthKeyOf(d.date), +m.amount === d.amount ? 'תאריך התשלום משתנה.' : 'סכום התשלום משתנה מ־' + ils(m.amount) + ' ל־' + ils(d.amount) + '.', function (w) { d.when = w; return go(); });
+      return true;
+    },
+    save: function (d) {
+      var ok = false, p = { amount: d.amount, move_date: nullable(d.date), method: nullable(d.method), note: nullable(d.note) };
+      if (changed(d)) p.fee_at = Date.now();
+      if (d.when) p.fee_now = d.when === 'now';
+      return runSave(function () { return update('g_loan_moves', m.client_id, p).then(function (r) { ok = true; return r; }); }, MSG_SAVED_OK).then(function () { return ok; });
+    },
+    del: function () { return delLoanMove(m.client_id); }
+  }, { id: m.loan_client_id, noDate: !m.move_date, method: m.method || '', amount: +m.amount, date: m.move_date || '', note: m.note || '', when: '' });
 }
 // מחיקת תנועה מחזירה את הקרן — ובהלוואה שיש לה דמי התפשרות, כשהתנועה כבר משפיעה עליהם, שואלים ממתי; מה שעבר אינו משתנה
 function delLoanMove(id) {
@@ -442,14 +434,14 @@ function delLoanMove(id) {
   var fee = !!l && !loanIsChecks(l) && loanHasFee(l), mk = m.move_date ? monthKeyOf(m.move_date) : '';
   var from = mk && !m.fee_now ? shiftMonth(mk, 1) : mk, asks = fee && from <= now;
   return ask(MSG_DELETE_ACT, MSG_DEL_LOAN_MOVE + (fee && !asks ? MSG_DEL_MOVE_NOFEE : ''), MSG_DELETE_ACT, null, null, true).then(function (yes) {
-    if (!yes) return;
+    if (!yes) return false;
     var del = function () { update('g_loan_moves', id, { fee_at: Date.now() }); return softDelete('g_loan_moves', id); };
-    if (!asks) return runSave(del, MSG_DELETED);
-    feeWhen(now, 'מחיקת ההחזר של ' + ils(m.amount) + ' מגדילה את הקרן.', function (w) {
+    if (!asks) return runSave(del, MSG_DELETED).then(function () { return true; });
+    return new Promise(function (res) { feeWhen(now, 'מחיקת ההחזר של ' + ils(m.amount) + ' מגדילה את הקרן.', function (w) {
       var till = w === 'now' ? now : shiftMonth(now, 1), t = loanTotal(l), d = t > 0 ? m.amount * (+l.amount || 0) / t : +m.amount;
       if (till > from) update('g_loans', l.client_id, { fee_base: (Array.isArray(l.fee_base) ? l.fee_base : []).concat([{ f: from, m: till, d: d }]) });
-      return del();
-    }, MSG_DELETED);
+      return del().then(function (r) { setTimeout(function () { res(true); }, 0); return r; });
+    }, MSG_DELETED); });
   });
 }
 
@@ -489,7 +481,7 @@ var ST_MV = {
   read: function (d) { d.amount = readNum($('#lm-amt'), 0); d.date = val('lm-date'); d.note = val('lm-note'); },
   check: function (d) {
     if (!(d.amount > 0)) { stepsBad(MSG_NEED_MOVE_AMOUNT, 'lm-amt'); return false; }
-    if (!d.date) { stepsBad(MSG_NEED_MOVE_DATE, 'lm-date'); return false; }
+    if (!d.date && !d.noDate) { stepsBad(MSG_NEED_MOVE_DATE, 'lm-date'); return false; }
     return true;
   },
   chip: function (d) { return ils(d.amount); },
@@ -938,4 +930,4 @@ function saveLoan(id, when) {
   return (id ? update('g_loans', id, row) : insert('g_loans', row)).then(function (r) { state.loansOpen = null; return r; });
 }
 
-export { delLoanMove, loanMoveNew, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, saveLoanMove, loansBodyHTML, saveLoan, setCount, viewLoans };
+export { delLoanMove, loanMoveNew, ckMode, ckSync, finMode, finOn, intSync, formLoanMove, loanKindPick, loanViaPick, planDlg, planGo, planMode, planOn, planSync, loansAfter, loansPartial, loansBodyHTML, saveLoan, setCount, viewLoans };
