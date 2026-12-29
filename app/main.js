@@ -626,15 +626,9 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'sht-amb-f') { state.sht.amb_f = el.value; state.sht.lim = 0; render(); return; }
   if (el.dataset.chg === 'cards-pf') { state.cards.pf = el.value; cardsRefresh(); return; }
   if (el.dataset.chg === 'note-color') { noteColorPick(el.value); return; }
-  // תאריך שנבחר מעביר את החודש אחריו — שני שדות שסותרים זה את זה היו נשמרים בשקט.
   if (el.dataset.chg === 'so-uneq') { soUneqToggle(el.dataset.px); return; }
   if (el.dataset.chg === 'so-free') { soFreeToggle(el.dataset.px); return; }
   if (el.dataset.chg === 'ck-sync' || el.dataset.chg === 'ck-uneq') { ckSync(); return; }
-  if (el.dataset.chg === 'when-date') {
-    var mInp = document.getElementById(el.dataset.m);
-    if (mInp && el.value) mInp.value = monthKeyOf(el.value);
-    return;
-  }
   // שייכות — בטופס הכרטיס; נשמרת עם השמירה.
   if (el.dataset.chg === 'aff-pick') { var ch = el.closest('.chip'); if (ch) ch.classList.toggle('on', el.checked); return; }
 });

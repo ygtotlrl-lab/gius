@@ -8,7 +8,7 @@ import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONT
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
-import { stepsBad, stepsDay, stepsField, stepsList, stepsOpen } from '../../core/steps.js';
+import { stepsBad, stepsDay, stepsDress, stepsField, stepsForm, stepsList, stepsNote, stepsOpen, stepsWhen } from '../../core/steps.js';
 import { feeAsk, feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
@@ -409,15 +409,13 @@ function checksHTML(l, moves) {
 // עריכת תשלום — סכום · תאריך · אמצעי · הערה, ומחיקה.
 function formLoanMove(m) {
   openModal(TTL_MOVE_EDIT,
-    '<div class="f2">' +
-      '<label class="fld"><span>סכום *</span><input class="inp" data-amt id="lm-e-amt" inputmode="decimal" value="' + esc(m.amount) + '"></label>' +
-      '<label class="fld"><span>תאריך *</span><input class="inp" id="lm-e-date" type="date" value="' + esc(m.move_date || '') + '"></label>' +
-    '</div>' +
-    '<div class="fld"><span>אמצעי תשלום</span><input type="hidden" id="lm-e-method" value="' + esc(m.method || '') + '">' + payGridHTML('lm-e-method', m.method || '', [METHOD_SO, METHOD_DEBIT]) + '</div>' +
-    '<label class="fld"><span>הערה</span><input class="inp" id="lm-e-note" value="' + esc(m.note || '') + '"></label>',
+    stepsForm(stepsField('כמה שולם?', '<input data-amt id="lm-e-amt" type="text" inputmode="decimal" autocomplete="off" value="' + esc(m.amount) + '">') +
+      stepsWhen('lm-e-date', m.move_date) + stepsNote('lm-e-note', m.note) +
+      '<input type="hidden" id="lm-e-method" value="' + esc(m.method || '') + '">' + payGridHTML('lm-e-method', m.method || '', [METHOD_SO, METHOD_DEBIT])),
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     '<button class="btn danger" data-act="loan-move-del" data-id="' + esc(m.client_id) + '">מחיקה</button>' +
     '<button class="btn" data-act="loan-move-save" data-id="' + esc(m.client_id) + '" data-ksave>' + icon('save') + 'שמירה</button>');
+  stepsDress(document.getElementById('modal'));
 }
 
 function saveLoanMove(id) {
@@ -485,8 +483,8 @@ var ST_MV = {
   title: 'פרטי התשלום', to: 'לבחירת סכום',
   html: function (d) {
     return stepsField('כמה שולם?', '<input id="lm-amt" data-amt type="text" inputmode="decimal" autocomplete="off" value="' + esc(d.amount || '') + '">', 'נותר להחזיר ' + ils(loanLeft(loanById(d.id), curMonth()))) +
-      stepsField('מתי?', '<input id="lm-date" type="date" value="' + esc(d.date) + '">') +
-      stepsField('הערה', '<input id="lm-note" type="text" autocomplete="off" placeholder=" " value="' + esc(d.note) + '">');
+      stepsWhen('lm-date', d.date) +
+      stepsNote('lm-note', d.note);
   },
   read: function (d) { d.amount = readNum($('#lm-amt'), 0); d.date = val('lm-date'); d.note = val('lm-note'); },
   check: function (d) {
