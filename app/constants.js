@@ -170,10 +170,10 @@ var MSG_DEL_PLAN = 'למחוק את השורה מהתכנית?';
 var MSG_DEL_TASK = 'למחוק את המשימה?';
 var MSG_DEL_NOTE = 'למחוק את הפתק?';
 var MSG_DEL_LOAN = 'למחוק את ההלוואה? התנועות שלה יימחקו איתה.';
-var MSG_DEL_LOAN_MOVE = 'למחוק את התנועה?';
-var MSG_DEL_MOVE_NOFEE = ' התנועה עוד לא השפיעה על דמי ההתפשרות, והם אינם משתנים.';
-var MSG_NEED_MOVE_AMOUNT = 'נא להזין את סכום התנועה';
-var MSG_NEED_MOVE_DATE = 'נא לבחור את תאריך התנועה';
+var MSG_DEL_LOAN_MOVE = 'למחוק את התשלום?';
+var MSG_DEL_MOVE_NOFEE = ' התשלום עוד לא השפיע על דמי ההתפשרות, והם אינם משתנים.';
+var MSG_NEED_MOVE_AMOUNT = 'נא להזין את סכום התשלום';
+var MSG_NEED_MOVE_DATE = 'נא לבחור את תאריך התשלום';
 var MSG_DEL_BUDGET = 'למחוק את ההוצאה?';
 var MSG_DEL_EVENT = 'למחוק את האירוע? ההוצאות שלו יימחקו איתו.';
 var MSG_NEED_EVENT_NAME = 'נא למלא את שם האירוע';
@@ -235,7 +235,7 @@ var TTL_EXP_EDIT = 'עריכת הוצאה';
 var TTL_EXP_NEW = 'הוצאה חדשה';
 var TTL_FEE_WHEN = 'עדכון דמי ההתפשרות';
 var TTL_BROKER = 'ניהול מתווך — ';
-var TTL_MOVE_EDIT = 'עריכת תנועה';
+var TTL_MOVE_EDIT = 'עריכת תשלום';
 var TTL_LOAN_EDIT = 'עריכת הלוואה';
 var TTL_LOAN_NEW = 'הלוואה חדשה';
 var TTL_EDIT_PRE = 'עריכת ';
@@ -270,8 +270,9 @@ var MSG_GOAL_DEFAULT_SAVED = 'היעד הקבוע נשמר';
 var MSG_GOAL_BONUS_SAVED = 'יעד הבונוס נשמר';
 
 var MSG_NEED_PLEDGE_PICK = 'נא לבחור התחייבות';
+var MSG_NEED_LOAN_PICK = 'נא לבחור הלוואה';
 var MSG_PICK_WHEN = 'נא לבחור ממתי';
-export { MSG_NEED_PLEDGE_PICK, MSG_PICK_WHEN, TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
+export { MSG_NEED_PLEDGE_PICK, MSG_NEED_LOAN_PICK, MSG_PICK_WHEN, TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
          LK_DOMAIN, LK_BROKER, MSG_FEE_PCT, MSG_FEE_STEP, TTL_FEE_WHEN, BROKER_PARTS, MSG_BROKER_PCT, MSG_BROKER_VIA, MSG_BROKER_USED, TTL_BROKER, LK_METHOD, LK_PTYPE, LK_SECTION, LOAN_STATUSES, MORE, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_SHT_AMB, MSG_SHT_DUP,
          MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_STAR_B, MSG_SHT_STAR_T, MSG_SHT_PICK, MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_PAGE_URL, SHT_RETRY_MS, SHT_STATUS,
          METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_FIRST, MSG_SO_FIRST_OVER, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_DONOR, MSG_DEL_EVENT, MSG_NEED_EVENT_NAME, MSG_DEL_LOAN, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, MSG_NEED_MOVE_DATE, MSG_NEED_MOVE_AMOUNT,

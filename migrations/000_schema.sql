@@ -642,7 +642,7 @@ create table if not exists public.g_loans (
   constraint g_loans_lender_req CHECK ((deleted OR (lender <> ''::text)))
 );
 
--- תנועה בהלוואה — סכום והערה; היתרה = סכום ההלוואה − Σ התנועות, ואינה נשמרת.
+-- תנועה בהלוואה — סכום, אמצעי והערה; היתרה = סכום ההלוואה − Σ התנועות, ואינה נשמרת.
 create table if not exists public.g_loan_moves (
   client_id text not null,
   loan_client_id text not null,
@@ -657,6 +657,7 @@ create table if not exists public.g_loan_moves (
   move_date date,
   fee_now boolean,
   fee_at bigint,
+  method text,
   constraint g_loan_moves_pkey PRIMARY KEY (client_id),
   constraint g_loan_moves_loan_fk FOREIGN KEY (loan_client_id) REFERENCES g_loans(client_id) ON DELETE RESTRICT,
   constraint g_loan_moves_amount_check CHECK ((amount > (0)::numeric))
