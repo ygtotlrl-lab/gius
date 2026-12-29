@@ -4,12 +4,12 @@ import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, methodGridHTML, methodIcon, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
-         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT, MSG_PICK_WHEN, MSG_NEED_LOAN_PICK, LK_METHOD, METHOD_SO } from '../constants.js';
+         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT, MSG_NEED_LOAN_PICK, LOAN_OTHER, LK_METHOD, METHOD_SO } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
 import { stepsBad, stepsDay, stepsField, stepsList, stepsOpen } from '../../core/steps.js';
-import { feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
+import { feeAsk, feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupLabels, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
          monthKeyOf, monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, softDelete, sum, update, val } from '../domain.js';
@@ -406,9 +406,12 @@ function checksHTML(l, moves) {
   }).join('') + '</div>';
 }
 
-// רשת האמצעים — כמו בתשלום להתחייבות, בלי הו״ק: החזר נרשם אחד אחד
+// האמצעים כמו בתשלום להתחייבות, בלי הו״ק (החזר נרשם אחד אחד), ומתחתם רשת להחזר שלא שולם ישירות (LOAN_OTHER)
 function moveMethodsHTML(target, cur) {
-  return methodGridHTML({ target: target, list: lookupLabels(LK_METHOD).filter(function (x) { return x !== METHOD_SO; }), cur: cur, label: 'אמצעי', ico: function (l) { return icon(methodIcon(l)); } });
+  var other = LOAN_OTHER.map(function (x) { return x[0]; }), oth = other.indexOf(cur) >= 0;
+  return methodGridHTML({ target: target, list: lookupLabels(LK_METHOD).filter(function (x) { return x !== METHOD_SO && other.indexOf(x) < 0; }), cur: oth ? '' : cur, label: 'אמצעי', ico: function (l) { return icon(methodIcon(l)); } }) +
+    '<h4 class="steps-h mv-other">בדרך אחרת</h4>' +
+    methodGridHTML({ target: target, list: other, cur: oth ? cur : '', label: 'בדרך אחרת', ico: function (l) { return icon(LOAN_OTHER[other.indexOf(l)][1]); } });
 }
 // עריכת תשלום — סכום · תאריך · אמצעי · הערה, ומחיקה.
 function formLoanMove(m) {
@@ -459,7 +462,7 @@ function delLoanMove(id) {
   });
 }
 
-// ── תשלום על הלוואה — בשלבים, כמו כל תשלום (core/steps.js): לאיזו הלוואה (של אותו מלווה; זו שנפתחה כבר מסומנת) ⟵ איך שולם ⟵ פרטי התשלום ⟵ ממתי הוא משפיע על דמי ההתפשרות (רק בהלוואה שיש לה) ⟵ אישור.
+// ── תשלום על הלוואה — בשלבים, כמו כל תשלום (core/steps.js): לאיזו הלוואה (של אותו מלווה; זו שנפתחה כבר מסומנת) ⟵ איך שולם ⟵ פרטי התשלום ⟵ אישור, ואחריו חלון — ממתי הוא משפיע על דמי ההתפשרות (רק בהלוואה שיש לה).
 // הגדלת ההלוואה — בסכום שלה ──
 function loanById(id) { return state.loans.filter(function (x) { return x.client_id === id; })[0]; }
 function moveHasFee(l) { return !!l && !loanIsChecks(l) && loanHasFee(l); }
@@ -500,23 +503,16 @@ var ST_MV = {
   chip: function (d) { return ils(d.amount); },
   sum: function (d) { return [['כמה', ils(d.amount)], ['מתי', stepsDay(d.date)]].concat(d.note ? [['הערה', d.note]] : []); }
 };
-function mvFrom(d) { var m = monthKeyOf(d.date); return monthLabel(d.when === 'next' ? shiftMonth(m, 1) : m); }
-var ST_MV_FEE = {
-  title: 'ממתי לחשב את דמי ההתפשרות לפי הקרן החדשה?', to: 'לדמי ההתפשרות',
-  html: function (d) {
-    var m = monthKeyOf(d.date);
-    return stepsList([{ rows: [{ id: 'now', name: 'כבר מהחודש', sub: 'דמי ההתפשרות של ' + monthLabel(m) + ' — לפי הקרן החדשה', on: d.when === 'now' },
-                               { id: 'next', name: 'רק מהחודש הבא', sub: 'מ' + monthLabel(shiftMonth(m, 1)) + ', והחודש הזה נשאר כמו שהוא', on: d.when === 'next' }] }]);
-  },
-  pick: function (d, v) { d.when = v; },
-  check: function (d) { if (d.when) return true; stepsBad(MSG_PICK_WHEN); return false; },
-  chip: function (d) { return d.when === 'now' ? 'כבר מהחודש' : 'מהחודש הבא'; },
-  sum: function (d) { return [['דמי ההתפשרות לפי הקרן החדשה', 'מ' + mvFrom(d)]]; }
-};
 var MV = {
   title: 'הוספת תשלום', okLab: 'מאשר תשלום', againLab: 'תשלום נוסף',
   who: function (d) { return ['מלווה', lenderOf(loanById(d.id))]; },
-  steps: function (d) { return [ST_MV_LOAN, ST_MV_HOW, ST_MV].concat(moveHasFee(loanById(d.id)) ? [ST_MV_FEE] : []); },
+  steps: function (d) { return [ST_MV_LOAN, ST_MV_HOW, ST_MV]; },
+  // בהלוואה שיש לה דמי התפשרות — אחרי האישור, חלון: ממתי התשלום משפיע עליהם
+  ask: function (d, go) {
+    if (!moveHasFee(loanById(d.id)) || d.when) return false;
+    feeAsk(monthKeyOf(d.date), 'תשלום של ' + ils(d.amount) + ' מקטין את הקרן.', function (w) { d.when = w; return go(); });
+    return true;
+  },
   save: function (d) {
     var ok = false, p = { fee_at: Date.now(), loan_client_id: d.id, amount: d.amount, move_date: d.date, method: nullable(d.method), note: nullable(d.note), sort: nextSort(movesOf(d.id)) };
     if (moveHasFee(loanById(d.id))) p.fee_now = d.when === 'now';
