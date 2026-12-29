@@ -489,7 +489,7 @@ var ST_MV_FEE = {
 };
 var MV = {
   title: 'הוספת תנועה', okLab: 'מאשר תנועה', againLab: 'תנועה נוספת',
-  sub: function (d) { return lenderOf(loanById(d.id)); },
+  who: function (d) { return ['מלווה', lenderOf(loanById(d.id))]; },
   steps: function (d) { return moveHasFee(loanById(d.id)) ? [ST_MV, ST_MV_FEE] : [ST_MV]; },
   save: function (d) {
     var ok = false, p = { fee_at: Date.now(), loan_client_id: d.id, amount: d.amount, move_date: d.date, note: nullable(d.note), sort: nextSort(movesOf(d.id)) };
