@@ -189,7 +189,7 @@ var MSG_SHT_PHONE = 'נא למלא טלפון';
 var MSG_SHT_DUP = 'לשמור בכל זאת? כבר ברשימה: ';
 var MSG_SHT_NO_NAME = 'שם לא ידוע';
 var MSG_SHT_LINK_COPIED = 'הקישור האישי הועתק';
-var MSG_SHT_LINK_FAIL = 'ההעתקה נכשלה — נסו שוב';
+var MSG_SHT_LINK_FAIL = 'ההעתקה נכשלה — יש לנסות שוב';
 // דף השגרירים — בריפו הדפים הציבוריים (dapim), ולא באפליקציה: מי שמקבל קישור אינו מגיע לאפליקציה.
 var SHT_PAGE_URL = 'https://ygtotlrl-lab.github.io/dapim/shtarot/';
 
