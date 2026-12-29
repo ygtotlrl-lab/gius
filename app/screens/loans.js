@@ -4,7 +4,7 @@ import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
-         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT, MSG_NEED_LOAN_PICK } from '../constants.js';
+         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT, MSG_NEED_LOAN_PICK, METHOD_SO } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
@@ -413,7 +413,7 @@ function formLoanMove(m) {
       '<label class="fld"><span>סכום *</span><input class="inp" data-amt id="lm-e-amt" inputmode="decimal" value="' + esc(m.amount) + '"></label>' +
       '<label class="fld"><span>תאריך *</span><input class="inp" id="lm-e-date" type="date" value="' + esc(m.move_date || '') + '"></label>' +
     '</div>' +
-    '<div class="fld"><span>אמצעי תשלום</span><input type="hidden" id="lm-e-method" value="' + esc(m.method || '') + '">' + payGridHTML('lm-e-method', m.method || '') + '</div>' +
+    '<div class="fld"><span>אמצעי תשלום</span><input type="hidden" id="lm-e-method" value="' + esc(m.method || '') + '">' + payGridHTML('lm-e-method', m.method || '', [METHOD_SO]) + '</div>' +
     '<label class="fld"><span>הערה</span><input class="inp" id="lm-e-note" value="' + esc(m.note || '') + '"></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     '<button class="btn danger" data-act="loan-move-del" data-id="' + esc(m.client_id) + '">מחיקה</button>' +
@@ -473,9 +473,10 @@ var ST_MV_LOAN = {
   chip: function (d) { return ils(loanById(d.id).amount); },
   sum: function (d) { return [['הלוואה', loanName(loanById(d.id))]]; }
 };
+// הו״ק מוקפאת — החזר בתשלומים קבועים הוא הלוואה בהחזר צ׳קים, ולא תשלום אחד
 var ST_MV_HOW = {
   title: 'איך שולם?', to: 'לאמצעי התשלום',
-  html: function (d) { return '<input type="hidden" id="lm-method" value="' + esc(d.method) + '">' + payGridHTML('lm-method', d.method); },
+  html: function (d) { return '<input type="hidden" id="lm-method" value="' + esc(d.method) + '">' + payGridHTML('lm-method', d.method, [METHOD_SO]); },
   read: function (d) { d.method = val('lm-method'); },
   chip: function (d) { return d.method; },
   sum: function (d) { return [['אמצעי תשלום', d.method || '—']]; }
