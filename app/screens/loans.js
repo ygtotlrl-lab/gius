@@ -2,9 +2,9 @@
 import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
-import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, methodGridHTML, methodIcon, openModal, receiptHTML, toast } from '../../core/ui.js';
+import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
-         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT, MSG_NEED_LOAN_PICK, LOAN_OTHER, LK_METHOD, METHOD_SO } from '../constants.js';
+         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT, MSG_NEED_LOAN_PICK, LK_METHOD, METHOD_SO } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
@@ -12,7 +12,7 @@ import { stepsBad, stepsDay, stepsField, stepsList, stepsOpen } from '../../core
 import { feeAsk, feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupLabels, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
-         monthKeyOf, monthLabel, nextSort, nullable, pendRowKey, selectHTML, shiftMonth, softDelete, sum, update, val } from '../domain.js';
+         monthKeyOf, monthLabel, nextSort, nullable, payIcon, payMethodsHTML, pendRowKey, selectHTML, shiftMonth, softDelete, sum, update, val } from '../domain.js';
 
 // תאריך מלא, או חודש בלבד כשהיום אינו ידוע.
 function loanWhen(l, k) {
@@ -406,13 +406,8 @@ function checksHTML(l, moves) {
   }).join('') + '</div>';
 }
 
-// האמצעים כמו בתשלום להתחייבות, בלי הו״ק (החזר נרשם אחד אחד), ומתחתם רשת להחזר שלא שולם ישירות (LOAN_OTHER)
-function moveMethodsHTML(target, cur) {
-  var other = LOAN_OTHER.map(function (x) { return x[0]; }), oth = other.indexOf(cur) >= 0;
-  return methodGridHTML({ target: target, list: lookupLabels(LK_METHOD).filter(function (x) { return x !== METHOD_SO && other.indexOf(x) < 0; }), cur: oth ? '' : cur, label: 'אמצעי', ico: function (l) { return icon(methodIcon(l)); } }) +
-    '<h4 class="steps-h mv-other">בדרך אחרת</h4>' +
-    methodGridHTML({ target: target, list: other, cur: oth ? cur : '', label: 'בדרך אחרת', ico: function (l) { return icon(LOAN_OTHER[other.indexOf(l)][1]); } });
-}
+// כמו בתשלום להתחייבות, בלי הו״ק — החזר נרשם אחד אחד
+function moveMethodsHTML(target, cur) { return payMethodsHTML(target, cur, lookupLabels(LK_METHOD).filter(function (x) { return x !== METHOD_SO; })); }
 // עריכת תשלום — סכום · תאריך · אמצעי · הערה, ומחיקה.
 function formLoanMove(m) {
   openModal(TTL_MOVE_EDIT,
@@ -656,12 +651,12 @@ function planBoardHTML(l) {
       '<b>' + esc(ils(p.a)) + '</b><small>' + (done ? 'נפרע' : late ? 'באיחור' : p.left < p.a ? 'נותרו ' + esc(ils(p.left)) : p.d ? 'עתידי' : 'אינו בצפי') + '</small></div>';
   }).join('') + '</div>';
 }
+// «קבלה» של הליבה, כמו תשלומי ההתחייבות: התאריך בצד · האמצעי, ומתחתיו ההערה · הסכום; החדש ראשון
 function movesRowsHTML(moves) {
-  return moves.map(function (m) {
-    return '<div class="row" data-act="loan-move-edit" data-id="' + esc(m.client_id) + '">' +
-      '<div class="main"><b>' + ils(m.amount) + pendTag(pendRowKey('g_loan_moves', m.client_id)) + '</b>' +
-        '<small>' + esc([m.move_date ? dmyDate(m.move_date) : '', m.method, m.note].filter(Boolean).join(' · ') || '—') + '</small></div></div>';
-  }).join('');
+  return '<div class="rc-list pl-pays">' + receiptHTML(moves.slice().sort(function (a, b) { return (b.move_date || '').localeCompare(a.move_date || '') || b.sort - a.sort; }).map(function (m) {
+    return { date: m.move_date, dateText: 'ללא תאריך', n: m.amount, sign: '', who: (m.method ? icon(payIcon(m.method)) : '') + esc(m.method || 'ללא אמצעי') + pendTag(pendRowKey('g_loan_moves', m.client_id)),
+      sub: esc(m.note || ''), act: 'loan-move-edit', id: m.client_id };
+  })) + '</div>';
 }
 // ציור חלקי — בכל ציור של המסך (גם מהבדיקה המחזורית): העיגולים, הרשימה, והחלונות — בלי לגעת בטופס שפתוח בחלון
 function loansPartial() {

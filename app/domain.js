@@ -7,9 +7,9 @@ import { PL_STAMP_KEY, _rowsPaged, ctxEpoch, ctxStale, errToast, idEq, mergeCore
 import { MSG_LS_FULL } from '../core/storage.js';
 import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
-import { comboDef, comboHTML, comboSet, esc, lookupList, pullRender, shellBare, toast } from '../core/ui.js';
+import { comboDef, comboHTML, comboSet, esc, lookupList, methodGridHTML, methodIcon, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LOAN_STATUSES,
-         METHOD_SO, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         METHOD_SO, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -972,7 +972,17 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesByMonth, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
+// ── אמצעי התשלום ──
+// האייקון — של הליבה לפי מילה בשם, ולאמצעים שאינם תשלום ישיר — מ-PAY_OTHER
+function payIcon(m) { var o = PAY_OTHER.filter(function (x) { return x[0] === m; })[0]; return o ? o[1] : methodIcon(m); }
+// הבחירה — רשת האמצעים שבהגדרות, ומתחתיה «בדרך אחרת» (PAY_OTHER); הערך בשדה הנסתר target
+function payMethodsHTML(target, cur, list) {
+  var other = PAY_OTHER.map(function (x) { return x[0]; }), oth = other.indexOf(cur) >= 0, ico = function (l) { return icon(payIcon(l)); };
+  return methodGridHTML({ target: target, list: list.filter(function (x) { return other.indexOf(x) < 0; }), cur: oth ? '' : cur, label: 'אמצעי', ico: ico }) +
+    '<h4 class="steps-h mv-other">בדרך אחרת</h4>' + methodGridHTML({ target: target, list: other, cur: oth ? cur : '', label: 'בדרך אחרת', ico: ico });
+}
+
+export { payIcon, payMethodsHTML, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesByMonth, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
          $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,

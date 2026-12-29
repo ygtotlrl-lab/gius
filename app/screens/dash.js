@@ -1,5 +1,5 @@
 // app/screens/dash.js — לוח הבקרה: קריאה בלבד, והכל נגזר מהתשלומים
-import { esc, methodIcon, receiptHTML } from '../../core/ui.js';
+import { esc, receiptHTML } from '../../core/ui.js';
 import { stIcon } from '../../core/icons.js';
 import { bar } from '../../core/chart.js';
 import { pendTag } from '../../core/sync.js';
@@ -10,7 +10,7 @@ import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { flowHTML } from '../debt.js';
 import { dueCls } from './tasks.js';
-import { donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
+import { payIcon, donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
          assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetBonus, targetDefault, txnSoLabel, txnWhen } from '../domain.js';
 
 // הסף בהודעת המומנטום הוא «גדול או שווה» — «גדול» משנה בשקט את ההודעה בקצה הטווח.
@@ -143,7 +143,7 @@ function viewDash() {
     // «קבלה» — רכיב הליבה: קבוצה לכל יום (התאריך של התשלום, ובלעדיו החודש); מה שטרם נסלק — מקווקו והסכום אפור.
     h += receiptHTML(shown.map(function (t) {
       var p = pledgeById(t.pledge_client_id);
-      return { date: t.txn_date || t.txn_month, dateText: txnWhen(t), n: Math.round(monthAmount(t)), method: t.method || '', ico: icon(methodIcon(t.method)),
+      return { date: t.txn_date || t.txn_month, dateText: txnWhen(t), n: Math.round(monthAmount(t)), method: t.method || '', ico: icon(payIcon(t.method)),
         who: esc(donorName(t.donor_client_id)) + pendTag(pendRowKey('g_txns', t.client_id)),
         sub: esc((p && (p.pledge_type || p.section)) || '—') + (txnSoLabel(t) ? ' · ' + esc(txnSoLabel(t)) : ''),
         tag: t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>', muted: !t.cleared, act: 'card-go', id: t.donor_client_id };
