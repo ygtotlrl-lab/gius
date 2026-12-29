@@ -4,7 +4,7 @@ import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
-         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT } from '../constants.js';
+         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, TTL_MOVE_EDIT, MSG_PICK_WHEN } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
@@ -476,13 +476,14 @@ var ST_MV = {
 };
 function mvFrom(d) { var m = monthKeyOf(d.date); return monthLabel(d.when === 'next' ? shiftMonth(m, 1) : m); }
 var ST_MV_FEE = {
-  title: 'ממתי לחשב את דמי ההתפשרות לפי הקרן החדשה?',
+  title: 'ממתי לחשב את דמי ההתפשרות לפי הקרן החדשה?', to: 'לדמי ההתפשרות',
   html: function (d) {
     var m = monthKeyOf(d.date);
     return stepsList([{ rows: [{ id: 'now', name: 'כבר מהחודש', sub: 'דמי ההתפשרות של ' + monthLabel(m) + ' — לפי הקרן החדשה', on: d.when === 'now' },
                                { id: 'next', name: 'רק מהחודש הבא', sub: 'מ' + monthLabel(shiftMonth(m, 1)) + ', והחודש הזה נשאר כמו שהוא', on: d.when === 'next' }] }]);
   },
   pick: function (d, v) { d.when = v; },
+  check: function (d) { if (d.when) return true; stepsBad(MSG_PICK_WHEN); return false; },
   chip: function (d) { return d.when === 'now' ? 'כבר מהחודש' : 'מהחודש הבא'; },
   sum: function (d) { return [['דמי ההתפשרות לפי הקרן החדשה', 'מ' + mvFrom(d)]]; }
 };
