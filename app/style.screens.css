@@ -121,9 +121,8 @@
 /* הכוכב המסומן מלא — אותו קו, ומילוי בצבע הטקסט. */
 .star-ic .ico,.cp-btn.star.on .ico,.task-star.on .ico{fill:currentColor}
 .cp-btn .ico,.nf-btn .ico,.task-star .ico{width:20px;height:20px}
-.p-now-box:not([hidden]){display:contents}
 /* הו״ק — התיבות והשדות שהוא פותח, במסגרת משלהם: שאר האמצעים אינם פותחים דבר */
-#t-so:not(.hidden),#p-so:not(.hidden){border:1px solid var(--border);border-radius:var(--r-5);background:var(--card-2);padding:var(--sp-5) var(--sp-5) 0;margin-bottom:var(--sp-5)}
+#t-so:not(.hidden){border:1px solid var(--border);border-radius:var(--r-5);background:var(--card-2);padding:var(--sp-5) var(--sp-5) 0;margin-bottom:var(--sp-5)}
 
 /* ── תשלומי החודש — «קבלה»: הסכום בראש השורה, בירוק; קבוצה לכל יום; אמצעי התשלום באייקון. ── */
 
@@ -785,7 +784,6 @@ button.ln-dot{background:none;border:0;padding:0;font:inherit;color:inherit;curs
 .ln-psum b{font-size:var(--fs-2);font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums} .ln-psum .bad b{color:var(--bad)} .ln-psum .gold b{color:var(--warn)}
 .ln-psum.br{grid-template-columns:repeat(3,1fr);padding:var(--sp-4) var(--sp-5)} .ln-psum.br>span{text-align:center} .ln-psum.br b{font-size:var(--fs-3)}
 /* דמי התפשרות — שדות הכלל (`app/fees.js`), ומתווך: מסגרת אחת ובה הסיכום שלו והמלווים שלו */
-.mv-other{margin:var(--sp-6) 0 var(--sp-5);font-size:var(--fs-2);font-weight:400;color:var(--text-2)}
 .fee-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 var(--sp-4)}
 .fee-step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:var(--sp-3);align-items:center;margin-bottom:var(--sp-3)}
 .fee-step .inp{min-width:0;width:100%;box-sizing:border-box}
