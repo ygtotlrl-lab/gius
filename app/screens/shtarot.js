@@ -2,7 +2,7 @@
 import { richHTML, richShow } from '../../core/rich.js';
 import { dayIso, getDeviceId, readNum } from '../../core/util.js';
 import { errToast, idEq, newClientId, pendTag } from '../../core/sync.js';
-import { ask, cardWinHTML, comboDef, comboHTML, comboValue, esc, methodGridHTML, methodIcon, receiptHTML,
+import { PAY_METHODS, payExtra, ask, cardWinHTML, comboDef, comboHTML, comboValue, esc, methodGridHTML, methodIcon, receiptHTML,
          methodPick as coreMethodPick, openModal, toast } from '../../core/ui.js';
 import { LK_AMBASSADOR, LK_METHOD, MSG_AMOUNT_POSITIVE, MSG_SHT_AMB, MSG_SHT_DUP, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_PICK, MSG_SHT_STAR_B, MSG_SHT_STAR_T,
          MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_RETRY_MS, SHT_STATUS, MSG_SAVE_ACT, MSG_SHT_CLEARED, MSG_SHT_CLEARED_OK, MSG_SHT_CLEARED_PRE, MSG_SHT_CLEARED_Q, MSG_SHT_DUP_Q, TTL_CALL_EDIT, TTL_SHT_EDIT, TTL_SHT_NEW } from '../constants.js';
@@ -308,7 +308,7 @@ function shtCardHTML(p) {
     '<div id="sht-give-box"' + (give ? '' : ' hidden') + '>' +
       '<label class="fld"><span>סכום</span><input class="inp" data-amt id="sht-amt" inputmode="decimal" value="' + esc(cur && cur.amount != null ? cur.amount : '') + '"></label>' +
       '<div class="fld"><span>אמצעי</span><input type="hidden" id="sht-method" value="' + esc(cur ? cur.method || '' : '') + '">' +
-      methodGridHTML({ target: 'sht-method', list: lookupLabels(LK_METHOD), cur: cur ? cur.method || '' : '', label: 'אמצעי',
+      methodGridHTML({ target: 'sht-method', list: PAY_METHODS.concat(payExtra(lookupLabels(LK_METHOD))), cur: cur ? cur.method || '' : '', label: 'אמצעי',
                        ico: function (l) { return icon(methodIcon(l)); } }) + '</div></div>' +
     '<label class="fld" id="sht-when-box"' + (st === 'cb' ? '' : ' hidden') + '><span>מתי לחזור</span><input class="inp" type="datetime-local" id="sht-when" value="' + esc(cur ? localInput(cur.callback_at) : '') + '"></label>' +
     '<label class="fld"><span>סיכום השיחה</span>' + richHTML('sht-note', cur ? cur.note : '', { cls: 'inp', ph: 'מה נאמר, מה הוסכם…' }) + '</label>' +
@@ -486,7 +486,7 @@ function formCall(c) {
     '<div id="sc-give-box"' + (give ? '' : ' hidden') + '>' +
       '<label class="fld"><span>סכום</span><input class="inp" data-amt id="sc-amt" inputmode="decimal" value="' + esc(c.amount == null ? '' : c.amount) + '"></label>' +
       '<div class="fld"><span>אמצעי</span><input type="hidden" id="sc-method" value="' + esc(c.method || '') + '">' +
-      methodGridHTML({ target: 'sc-method', list: lookupLabels(LK_METHOD), cur: c.method || '', label: 'אמצעי',
+      methodGridHTML({ target: 'sc-method', list: PAY_METHODS.concat(payExtra(lookupLabels(LK_METHOD))), cur: c.method || '', label: 'אמצעי',
                        ico: function (l) { return icon(methodIcon(l)); } }) + '</div></div>' +
     '<label class="fld" id="sc-when-box"' + (c.status === 'cb' ? '' : ' hidden') + '><span>מתי לחזור</span><input class="inp" type="datetime-local" id="sc-when" value="' + esc(localInput(c.callback_at)) + '"></label>' +
     '<label class="fld"><span>סיכום השיחה</span>' + richHTML('sc-note', c.note, { cls: 'inp' }) + '</label>',
@@ -527,7 +527,7 @@ function formNext(c) {
       }).join('') + '</div></div>' +
     '<label class="fld"><span>סכום</span><input class="inp" data-amt id="sn-amt" inputmode="decimal" value="' + esc(c.amount == null ? '' : c.amount) + '"></label>' +
     '<div class="fld"><span>אמצעי</span><input type="hidden" id="sn-method" value="' + esc(c.method || '') + '">' +
-      methodGridHTML({ target: 'sn-method', list: lookupLabels(LK_METHOD), cur: c.method || '', label: 'אמצעי',
+      methodGridHTML({ target: 'sn-method', list: PAY_METHODS.concat(payExtra(lookupLabels(LK_METHOD))), cur: c.method || '', label: 'אמצעי',
                        ico: function (l) { return icon(methodIcon(l)); } }) + '</div>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     '<button class="btn" data-act="sht-next-save" data-id="' + esc(c.client_id) + '" data-ksave>' + icon('check') + 'העברה</button>');

@@ -90,6 +90,8 @@ function tomb(dev: string) {
   return { deleted: true, updated_at: t, deleted_at: new Date(t).toISOString(), deleted_by: dev };
 }
 
+// שבעת האמצעים הקבועים — כמו `PAY_METHODS` שבליבה; ברשימה שבהגדרות — רק הנוספים
+const PAY_METHODS = ["העברה בנקאית", "צ׳ק", "ביט ופייבוקס", "מזומן", "אשראי", "הו״ק", "הרשאה לחיוב חשבון"];
 const CALL_COLS = "client_id,person_client_id,call_at,ambassador,status,amount,method,callback_at,note,handled";
 const PEOPLE_COLS = "client_id,donor_client_id,name,phone,db_name,wa_groups,sources,tried,past,note,ambassador";
 
@@ -147,7 +149,7 @@ Deno.serve(async (req: Request) => {
         p.amb = ambOfPerson(p, da);
         if (p.donor_client_id && names[p.donor_client_id as string]) p.name = names[p.donor_client_id as string];
       });
-      return out(req, { ok: true, amb, admin, people, calls, donors, methods: await labels("method"), ambs: await labels("ambassador") });
+      return out(req, { ok: true, amb, admin, people, calls, donors, methods: PAY_METHODS.concat((await labels("method")).filter((x: string) => !PAY_METHODS.includes(x))), ambs: await labels("ambassador") });
     }
 
     if (a === "open" || a === "beat" || a === "release") {
