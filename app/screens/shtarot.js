@@ -4,7 +4,7 @@ import { dayIso, getDeviceId, readNum } from '../../core/util.js';
 import { errToast, idEq, newClientId, pendTag } from '../../core/sync.js';
 import { PAY_METHODS, ask, cardWinHTML, comboDef, comboHTML, comboValue, esc, methodGridHTML, methodIcon, receiptHTML,
          methodPick as coreMethodPick, openModal, toast } from '../../core/ui.js';
-import { LK_AMBASSADOR, MSG_AMOUNT_POSITIVE, MSG_SHT_AMB, MSG_SHT_DUP, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_PICK, MSG_SHT_STAR_B, MSG_SHT_STAR_T,
+import { LK_AMBASSADOR, MSG_AMOUNT_POSITIVE, MSG_SHT_AMB, MSG_SHT_DUP, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_PICK, MSG_SHT_NEXT, MSG_SHT_STAR_B, MSG_SHT_STAR_T,
          MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_RETRY_MS, SHT_STATUS, MSG_SAVE_ACT, MSG_SHT_CLEARED, MSG_SHT_CLEARED_OK, MSG_SHT_CLEARED_PRE, MSG_SHT_CLEARED_Q, MSG_SHT_DUP_Q, TTL_CALL_EDIT, TTL_SHT_EDIT, TTL_SHT_NEW } from '../constants.js';
 import { gauthUser } from '../../core/gauth.js';
 import { S, state } from '../state.js';
@@ -541,7 +541,7 @@ function shtNextTo(el) {
 function saveNext(id) {
   var c = callById(id), to = val('sn-to'), amt = $('#sn-amt');
   if (!c || !nextOf(c)) return;
-  if (!SHT_STATUS[to]) { toast(MSG_SHT_PICK, null, 'warn'); return; }
+  if (!SHT_STATUS[to]) { toast(MSG_SHT_NEXT, null, 'warn'); return; }
   var amount = amt && amt.value.trim() !== '' ? readNum(amt, 0) : null;
   if (amount != null && !(amount > 0)) { toast(MSG_AMOUNT_POSITIVE, null, 'warn'); return; }
   return insert('g_shtar_calls', { person_client_id: c.person_client_id, status: to, ambassador: c.ambassador, amount: amount,

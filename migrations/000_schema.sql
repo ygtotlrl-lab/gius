@@ -1242,20 +1242,20 @@ revoke all on function public.g_loans_done_check() from public, anon, authentica
 
 -- שדות החובה של טופס ההלוואה וטופס התנועה («כלל חובה — גם במסד» בטבלת התשתית) — מה ש-check אינו יכול לנסח:
 -- שדה שבשורות ישנות הוא ריק — חובה בשורה חדשה, וערך שיש אינו נמחק; ושינוי בקרן של הלוואה שיש לה דמי התפשרות — רק עם התשובה ממתי הוא משפיע:
--- `fee_now` בתנועה, `fee_base` בהלוואה, ובכל תשובה `fee_at` חדש. upsert על שורה קיימת מפעיל קודם את ההוספה — ולכן שורה קיימת נבדקת רק בעדכון.
+-- `fee_now` בתנועה, `fee_base` בהלוואה, ובכל תשובה `fee_at` חדש. ההודעות — אלה שבטופס, מילה במילה. upsert על שורה קיימת מפעיל קודם את ההוספה — ולכן שורה קיימת נבדקת רק בעדכון.
 create or replace function public.g_loans_req_trg() returns trigger language plpgsql set search_path = '' as $$
 declare ins boolean := tg_op = 'INSERT';
 begin
   if ins and exists (select 1 from public.g_loans x where x.client_id = new.client_id) then return new; end if;
   if new.deleted then return new; end if;
   if coalesce(new.amount, 0) <= 0 and (ins or old.amount > 0) then
-    raise exception 'הלוואה: סכום הוא חובה' using errcode = '23514'; end if;
+    raise exception 'נא להזין סכום גדול מאפס' using errcode = '23514'; end if;
   if new.taken_date is null and new.taken_month is null and (ins or old.taken_date is not null or old.taken_month is not null) then
-    raise exception 'הלוואה: תאריך לקיחה או חודש לקיחה הוא חובה' using errcode = '23514'; end if;
+    raise exception 'נא לבחור תאריך לקיחה — תאריך מלא או חודש' using errcode = '23514'; end if;
   if new.status is null and (ins or old.status is not null) then
-    raise exception 'הלוואה: סטטוס הוא חובה' using errcode = '23514'; end if;
+    raise exception 'נא לבחור סטטוס' using errcode = '23514'; end if;
   if new.kind = 'checks' and new.first_check_month is null and (ins or old.kind <> 'checks' or old.first_check_month is not null) then
-    raise exception 'הלוואה בצ׳קים: החודש הראשון הוא חובה' using errcode = '23514'; end if;
+    raise exception 'נא לבחור את חודש התשלום הראשון' using errcode = '23514'; end if;
   if not ins and not old.deleted and new.amount is distinct from old.amount and new.fee_at is not distinct from old.fee_at
      and ((old.kind = 'long' and old.settle_pct > 0) or (old.broker_client_id is not null and old.broker_pct > 0))
      and ((new.kind = 'long' and new.settle_pct > 0) or (new.broker_client_id is not null and new.broker_pct > 0)) then
@@ -1268,7 +1268,7 @@ begin
   if ins and exists (select 1 from public.g_loan_moves x where x.client_id = new.client_id) then return new; end if;
   if ins and new.deleted then return new; end if;
   if not new.deleted and new.move_date is null and (ins or old.move_date is not null) then
-    raise exception 'תנועה בהלוואה: תאריך הוא חובה' using errcode = '23514'; end if;
+    raise exception 'השדה תאריך אינו תקין. אנא נסה שנית' using errcode = '23514'; end if;
   if not ins and new.deleted = old.deleted and new.amount = old.amount and new.move_date is not distinct from old.move_date then return new; end if;
   select * into l from public.g_loans x where x.client_id = new.loan_client_id;
   if not found or l.deleted or l.kind = 'checks' or not coalesce(l.settle_pct > 0 or (l.broker_client_id is not null and l.broker_pct > 0), false) then return new; end if;
