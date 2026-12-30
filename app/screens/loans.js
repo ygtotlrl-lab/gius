@@ -3,12 +3,12 @@ import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { centerLetters, amtSet, ask, cardWinHTML, closeModal, comboDef, comboHTML, comboValue, esc, openModal, receiptHTML, toast } from '../../core/ui.js';
-import { MSG_SAVED_OK, APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_MOVE_AMOUNT, MSG_NEED_MOVE_DATE, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
-         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, MSG_NEED_LOAN_PICK, METHOD_SO, METHOD_DEBIT } from '../constants.js';
+import { MSG_SAVED_OK, APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_PLAN_AMT, MONTH_SHORT, LOAN_STATUSES, MSG_AMOUNT_POSITIVE, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_LOAN_KIND, MSG_CK_SUM_PRE, MSG_LOAN_STATUS, MSG_LOAN_TAKEN, MSG_NEED_LENDER, BROKER_PARTS, LK_BROKER,
+         MSG_DELETE_ACT, MSG_DELETED, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, METHOD_SO, METHOD_DEBIT } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
-import { stepsBad, stepsDay, stepsEdit, stepsField, stepsList, stepsNote, stepsOpen, stepsWhen } from '../../core/steps.js';
+import { STEP_ERR, stepsBad, stepsDay, stepsEdit, stepsField, stepsList, stepsNote, stepsOpen, stepsWhen } from '../../core/steps.js';
 import { feeAsk, feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
@@ -459,7 +459,7 @@ var ST_MV_LOAN = {
     }) }]);
   },
   pick: function (d, id) { if (d.id !== id) { d.id = id; d.when = ''; } },
-  check: function (d) { if (d.id) return true; stepsBad(MSG_NEED_LOAN_PICK); return false; },
+  check: function (d) { if (d.id) return true; stepsBad(STEP_ERR.pick('הלוואה לרישום התשלום')); return false; },
   chip: function (d) { return ils(loanById(d.id).amount); },
   sum: function (d) { return [['הלוואה', loanName(loanById(d.id))]]; }
 };
@@ -480,9 +480,10 @@ var ST_MV = {
   },
   read: function (d) { d.amount = readNum($('#lm-amt'), 0); d.date = val('lm-date'); d.note = val('lm-note'); },
   check: function (d) {
-    if (!(d.amount > 0)) { stepsBad(MSG_NEED_MOVE_AMOUNT, 'lm-amt'); return false; }
-    if (!d.date && !d.noDate) { stepsBad(MSG_NEED_MOVE_DATE, 'lm-date'); return false; }
-    return true;
+    var day = !!(d.date || d.noDate);
+    if (!(d.amount > 0)) stepsBad(STEP_ERR.amt, 'lm-amt');
+    if (!day) stepsBad(STEP_ERR.fld('תאריך'), 'lm-date');
+    return d.amount > 0 && day;
   },
   chip: function (d) { return ils(d.amount); },
   sum: function (d) { return [['כמה', ils(d.amount)], ['מתי', stepsDay(d.date)]].concat(d.note ? [['הערה', d.note]] : []); }
