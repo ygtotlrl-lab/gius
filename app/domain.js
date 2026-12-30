@@ -7,9 +7,9 @@ import { PL_STAMP_KEY, _rowsPaged, ctxEpoch, ctxStale, errToast, idEq, mergeCore
 import { MSG_LS_FULL } from '../core/storage.js';
 import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
-import { comboDef, comboHTML, comboSet, esc, lookupList, pullRender, shellBare, toast } from '../core/ui.js';
+import { comboDef, comboHTML, comboSet, esc, lookupList, methodIcon, payMethodsHTML, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LOAN_STATUSES,
-         METHOD_SO, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         LK_METHOD, isSoMethod, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -729,25 +729,30 @@ function txnCountsInMonth(t) { var r = txnRegMonth(t); return !r || String(t.txn
 function monthTxnsInit(m) { return monthTxns(m).filter(function (t) { return isInitiated(t) && txnCountsInMonth(t); }); }
 
 // הו״ק — התשלום כולו נזקף להתחייבות, ולחודש שלו נזקפת הפעימה הראשונה בלבד: מה שנכנס בו בפועל.
-// פעימות שאינן שוות — הראשונה נשמרת (`first_installment`) וגוברת על החלוקה השווה.
+// פעימות שאינן שוות — הסכום של כל אחת שמור (`parts`), לפי הסדר.
 function monthAmount(t) {
   var n = +t.installments || 0;
-  if (n > 1 && +t.first_installment > 0) return num(t.first_installment);
+  if (n > 1 && t.parts) return num(t.parts[0]);
   return n > 1 ? Math.round(num(t.amount) / n * 100) / 100 : num(t.amount);
 }
 
-// פירוט הו״ק לתצוגה — הפעימות והסכום לפעימה; בפעימות שאינן שוות — הפעימות והראשונה; ריק לתשלום רגיל.
+// פירוט הו״ק לתצוגה — הפעימות והסכום לפעימה; בפעימות שאינן שוות — הסכומים לפי הסדר, ורצף שווה מקובץ; ריק לתשלום רגיל.
 // ללא הגבלה — הו״ק בלי פעימות: הסכום לחודש.
+function partsLabel(v) {
+  var g = [];
+  v.forEach(function (x) { var l = g[g.length - 1]; if (l && l[0] === x) l[1]++; else g.push([x, 1]); });
+  return g.length > 4 ? 'לא שוות' : g.map(function (x) { return (x[1] > 1 ? x[1] + ' × ' : '') + ils(x[0]); }).join(' · ');
+}
 function txnSoLabel(t) {
   var n = +t.installments || 0;
-  if (!(n > 1)) return t.method === METHOD_SO ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
-  return +t.first_installment > 0 ? n + ' פעימות · ראשונה ' + ils(num(t.first_installment)) : n + ' × ' + ils(monthAmount(t));
+  if (!(n > 1)) return isSoMethod(t.method) ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
+  return t.parts ? n + ' פעימות · ' + partsLabel(t.parts) : n + ' × ' + ils(monthAmount(t));
 }
 
-// מתי — התאריך, ובלעדיו החודש; תשלום בלי חודש הוא מה שנגבה לפני המעבר לאפליקציה.
+// מתי — התאריך; תשלום בלי תאריך הוא מה שנגבה לפני המעבר לאפליקציה.
 function txnWhen(t) {
   if (t.txn_date) return dmyDate(t.txn_date);
-  return t.txn_month ? monthLabel(t.txn_month) : 'לפני המעבר';
+  return 'לפני המעבר';
 }
 
 // היעד הקבוע — מפתח בטבלת ההגדרות, וחל על כל חודש.
@@ -972,7 +977,17 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesByMonth, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
+// ── אמצעי התשלום ──
+// האייקון — של הליבה לפי מילה בשם, ולאמצעים שאינם תשלום ישיר — מ-PAY_OTHER
+function payIcon(m) { var o = PAY_OTHER.filter(function (x) { return x[0] === m; })[0]; return o ? o[1] : methodIcon(m); }
+// הבחירה — הרשת של הליבה; תחת «בדרך אחרת» — PAY_OTHER, ומה שנוסף בהגדרות
+// off — אמצעי שמוצג מוקפא
+function payGridHTML(target, cur, off) {
+  var own = PAY_OTHER.map(function (x) { return x[0]; });
+  return payMethodsHTML({ target: target, cur: cur, extra: own.concat(lookupList(LK_METHOD, []).filter(function (x) { return own.indexOf(x) < 0; })), ico: function (l) { return icon(payIcon(l)); }, off: off });
+}
+
+export { payIcon, payGridHTML, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesByMonth, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
          $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortBudget, gSortDonors, gSortEvents, gSortGroups, gSortLoanMoves, gSortLoans, gSortNotes, gSortPlan, gSortPledges,

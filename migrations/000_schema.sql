@@ -642,7 +642,7 @@ create table if not exists public.g_loans (
   constraint g_loans_lender_req CHECK ((deleted OR (lender <> ''::text)))
 );
 
--- תנועה בהלוואה — סכום והערה; היתרה = סכום ההלוואה − Σ התנועות, ואינה נשמרת.
+-- תנועה בהלוואה — סכום, אמצעי והערה; היתרה = סכום ההלוואה − Σ התנועות, ואינה נשמרת.
 create table if not exists public.g_loan_moves (
   client_id text not null,
   loan_client_id text not null,
@@ -657,6 +657,7 @@ create table if not exists public.g_loan_moves (
   move_date date,
   fee_now boolean,
   fee_at bigint,
+  method text,
   constraint g_loan_moves_pkey PRIMARY KEY (client_id),
   constraint g_loan_moves_loan_fk FOREIGN KEY (loan_client_id) REFERENCES g_loans(client_id) ON DELETE RESTRICT,
   constraint g_loan_moves_amount_check CHECK ((amount > (0)::numeric))
@@ -880,12 +881,12 @@ create table if not exists public.g_txns (
   txn_month text,
   installments integer,
   not_initiated boolean not null default false,
-  first_installment numeric(14,2),
+  parts jsonb,
   constraint g_txns_pkey PRIMARY KEY (client_id),
   constraint g_txns_donor_client_id_fkey FOREIGN KEY (donor_client_id) REFERENCES g_donors(client_id) ON DELETE RESTRICT,
   constraint g_txns_pledge_client_id_fkey FOREIGN KEY (pledge_client_id) REFERENCES g_pledges(client_id) ON DELETE RESTRICT,
   constraint g_txns_amount_check CHECK ((amount > (0)::numeric)),
-  constraint g_txns_first_installment_check CHECK (((first_installment IS NULL) OR ((installments IS NOT NULL) AND (first_installment > (0)::numeric) AND (first_installment <= amount)))),
+  constraint g_txns_parts_check CHECK (((parts IS NULL) OR ((jsonb_typeof(parts) = 'array'::text) AND (jsonb_array_length(parts) = installments)))),
   constraint g_txns_installments_check CHECK (((installments IS NULL) OR (installments >= 2))),
   constraint g_txns_txn_month_check CHECK (((txn_month IS NULL) OR (txn_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text)))
 );
