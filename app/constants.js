@@ -17,7 +17,6 @@ var SUPABASE_ANON_KEY = self.APP.supabase.key;
 // הרשימה עצמה בטבלה וניתנת לעריכה ולגרירה; dflt — נקודת פתיחה להתקנה טרייה בלבד, והזריעה בפעולת המשתמש הראשונה.
 var LK_SECTION = 'section';
 var LK_PTYPE = 'ptype';
-var LK_METHOD = 'method';
 var LK_AFFIL = 'affiliation';
 var LK_AMBASSADOR = 'ambassador';
 var LK_DOMAIN = 'domain';
@@ -29,8 +28,6 @@ var LISTS = [
   { kind: LK_PTYPE, title: 'סוגי התחייבויות', one: 'סוג',
     dflt: ['עליה לתורה', 'פרנס שבת', 'דינר', 'קמפיין', 'זכות החודש', 'ברכת השנה', 'שטר', 'מייסדים', 'זכות השמחה',
            'הוראת קבע', 'מגבית', 'חוב ישן', 'כללי', 'ימים נוראים וחגים', 'קופת צדקה', 'מקווה'] },
-  { kind: LK_METHOD, title: 'אמצעי תשלום נוספים', one: 'אמצעי',
-    dflt: [] }, // שבעת הקבועים — PAY_METHODS של הליבה
   { kind: LK_AFFIL, title: 'שייכויות', one: 'שייכות',
     dflt: ['קיץ פ״ו', 'דינר פ״ז', 'מכירת מצוות פ״ז', 'אנשי מפתח', 'אגודת הנשים'] },
   { kind: LK_AMBASSADOR, title: 'שגרירים', one: 'שגריר', dflt: [] },
@@ -273,7 +270,7 @@ var MSG_NEED_LOAN_PICK = 'נא לבחור הלוואה';
 // אמצעי שאינו תשלום ישיר — קבועים, מתחת לאמצעים שבהגדרות: [השם, האייקון]
 var PAY_OTHER = [['תרומה', 'heart'], ['קיזוז', 'coins'], ['ספק חיצוני', 'building'], ['משלם חיצוני', 'user'], ['מלווה חיצוני', 'loans']];
 export { MSG_NEED_PLEDGE_PICK, MSG_NEED_LOAN_PICK, PAY_OTHER, TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
-         LK_DOMAIN, LK_BROKER, MSG_FEE_PCT, MSG_FEE_STEP, TTL_FEE_WHEN, BROKER_PARTS, MSG_BROKER_PCT, MSG_BROKER_VIA, MSG_BROKER_USED, TTL_BROKER, LK_METHOD, LK_PTYPE, LK_SECTION, LOAN_STATUSES, MORE, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_SHT_AMB, MSG_SHT_DUP,
+         LK_DOMAIN, LK_BROKER, MSG_FEE_PCT, MSG_FEE_STEP, TTL_FEE_WHEN, BROKER_PARTS, MSG_BROKER_PCT, MSG_BROKER_VIA, MSG_BROKER_USED, TTL_BROKER, LK_PTYPE, LK_SECTION, LOAN_STATUSES, MORE, MSG_DEL_SHT, MSG_DEL_SHT_CALL, MSG_SHT_AMB, MSG_SHT_DUP,
          MSG_SHT_LINK_COPIED, MSG_SHT_LINK_FAIL, MSG_SHT_LOCKED, MSG_SHT_NO_NAME, MSG_SHT_STAR_B, MSG_SHT_STAR_T, MSG_SHT_PICK, MSG_SHT_PHONE, SHT_BEAT_MS, SHT_GIVE, SHT_LOCK_MS, SHT_NEXT, SHT_PAGE, SHT_PAGE_URL, SHT_RETRY_MS, SHT_STATUS,
          METHOD_SO, METHOD_DEBIT, isSoMethod, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_PART, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_BUDGET, MSG_DEL_DONOR, MSG_DEL_EVENT, MSG_NEED_EVENT_NAME, MSG_DEL_LOAN, MSG_DEL_LOAN_MOVE, MSG_DEL_MOVE_NOFEE, MSG_NEED_MOVE_DATE, MSG_NEED_MOVE_AMOUNT,
          MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,

@@ -9,7 +9,7 @@ import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
 import { comboDef, comboHTML, comboSet, esc, lookupList, methodIcon, payMethodsHTML, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LOAN_STATUSES,
-         LK_METHOD, isSoMethod, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         isSoMethod, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -980,11 +980,10 @@ function donorMatches(q, aff, mode, pf) {
 // ── אמצעי התשלום ──
 // האייקון — של הליבה לפי מילה בשם, ולאמצעים שאינם תשלום ישיר — מ-PAY_OTHER
 function payIcon(m) { var o = PAY_OTHER.filter(function (x) { return x[0] === m; })[0]; return o ? o[1] : methodIcon(m); }
-// הבחירה — הרשת של הליבה; תחת «בדרך אחרת» — PAY_OTHER, ומה שנוסף בהגדרות
+// הבחירה — הרשת של הליבה; תחת «בדרך אחרת» — PAY_OTHER
 // off — אמצעי שמוצג מוקפא
 function payGridHTML(target, cur, off) {
-  var own = PAY_OTHER.map(function (x) { return x[0]; });
-  return payMethodsHTML({ target: target, cur: cur, extra: own.concat(lookupList(LK_METHOD, []).filter(function (x) { return own.indexOf(x) < 0; })), ico: function (l) { return icon(payIcon(l)); }, off: off });
+  return payMethodsHTML({ target: target, cur: cur, extra: PAY_OTHER.map(function (x) { return x[0]; }), ico: function (l) { return icon(payIcon(l)); }, off: off });
 }
 
 export { payIcon, payGridHTML, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, loanBrokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, pauseBtnHTML, pauseTagHTML, canSettings, isManagerAmb, shtManagers, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, dateById, datesByMonth, datesOf, dateOthers, dateUnlink, loanBalance, loanSettleBy, loanInterest, loanLeft, loanTotal, loanCheckList, loanPlan, loanVia, loanCurMonth, loanDueMonth, loanFlow, loanIsChecks, loanDebt, loanMovesOf, loanPaidBy, loanTakenMonth,
