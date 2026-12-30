@@ -7,7 +7,7 @@ import { APP_FIRST_MONTH, STAGES } from '../constants.js';
 import { bonusHTML, bonusOf, cheerLevel } from '../cheer.js';
 import { stageCls } from '../motion.js';
 import { state } from '../state.js';
-import { icon } from '../icons.js';
+import { icon, sectionIcon } from '../icons.js';
 import { flowHTML } from '../debt.js';
 import { dueCls } from './tasks.js';
 import { payIcon, donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
@@ -55,14 +55,6 @@ function groupBy(list, pick, fallback) {
 }
 
 function pledgeField(t, f) { var p = pledgeById(t.pledge_client_id); return p ? p[f] : ''; }
-
-// אייקון לסעיף — לפי מילה בשם, כמו אמצעי התשלום; סעיף שאינו מוכר — תגית.
-var SECTION_ICONS = [[/מגבי/, 'megaphone'], [/גבי/, 'coins'], [/פרויקט/, 'building'], [/תרומ/, 'heart'],
-  [/ריהוט|כלים/, 'chair'], [/פרנס|תאריכ|שיעור/, 'calendar'], [/הוראו?ת קבע|הו״ק/, 'repeat']];
-function sectionIcon(name) {
-  for (var i = 0; i < SECTION_ICONS.length; i++) if (SECTION_ICONS[i][0].test(name || '')) return SECTION_ICONS[i][1];
-  return 'tag';
-}
 
 // שורה רזה אחת: אייקון · שם · פס · אחוז · סכום — עמודות משותפות, והפסים מתחילים ונגמרים באותו קו.
 function breakdownHTML(rows, total, mark) {

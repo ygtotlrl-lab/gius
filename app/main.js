@@ -25,7 +25,7 @@ import { cheerCheck, cheerMonth } from './cheer.js';
 import { motionHeld, motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
-import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, saveDonor, savePledge, soPartSet, soPartsDraw, soSync,
+import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payNew, formPay, formPledge, saveDonor, savePledge, soPartSet, soPartsDraw, soSync,
          soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, planShare, savePlan, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
@@ -383,13 +383,7 @@ var DOM_ACTIONS = {
   },
   'pledge-new': function (el) { formPledge(null, el.dataset.donor); },
   'pledge-edit': function (el) { formPledge(pledgeById(el.dataset.id)); },
-  'pledge-save': function (el) {
-    var made = null, pay = el.dataset.pay;
-    return runSave(function () {
-      var r = savePledge(el.dataset.id, el.dataset.donor);
-      return pay && r ? r.then(function (p) { made = p; return p; }) : r;
-    }, 'ההתחייבות נשמרה').then(function () { if (made) payAfter(made); });
-  },
+  'pledge-save': function (el) { return runSave(function () { return savePledge(el.dataset.id, el.dataset.donor); }, 'ההתחייבות נשמרה'); },
   'pledge-del': function (el) { return delAsk(MSG_DEL_PLEDGE, 'g_pledges', el.dataset.id); },
   'pay-new': function (el) { payNew(el.dataset.donor, el.dataset.pledge); },
   'method-pick': function (el) { if (/^(sht|sc)-/.test(el.dataset.target)) return shtMethodPick(el); methodPick(el); },

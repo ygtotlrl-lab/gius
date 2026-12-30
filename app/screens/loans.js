@@ -8,7 +8,7 @@ import { MSG_SAVED_OK, APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
-import { STEP_ERR, stepsBad, stepsDay, stepsEdit, stepsField, stepsList, stepsNote, stepsOpen, stepsWhen } from '../../core/steps.js';
+import { STEP_ERR, stepsBad, stepsDay, stepsEdit, stepsFaces, stepsField, stepsFill, stepsName, stepsNote, stepsOpen, stepsSug, stepsWhen } from '../../core/steps.js';
 import { feeAsk, feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
@@ -450,16 +450,26 @@ function delLoanMove(id) {
 function loanById(id) { return state.loans.filter(function (x) { return x.client_id === id; })[0]; }
 function moveHasFee(l) { return !!l && !loanIsChecks(l) && loanHasFee(l); }
 function loanName(l) { var t = l.taken_date ? dmyDate(l.taken_date) : l.taken_month ? monthLabel(l.taken_month) : ''; return ils(l.amount) + (t ? ' · ' + t : ''); }
+function mvLoans(d) {
+  var who = lenderOf(loanById(d.from));
+  return state.loans.filter(function (l) { return l.client_id === d.from || (!loanIsChecks(l) && lenderOf(l) === who && loanLeft(l, curMonth()) > 0); }).map(function (l) {
+    return { id: l.client_id, name: loanName(l), l: l, sub: 'נותר ' + ils(loanLeft(l, curMonth())) };
+  });
+}
 var ST_MV_LOAN = {
   title: 'לאיזו הלוואה?',
   html: function (d) {
-    var who = lenderOf(loanById(d.from));
-    return stepsList([{ rows: state.loans.filter(function (l) { return l.client_id === d.from || (!loanIsChecks(l) && lenderOf(l) === who && loanLeft(l, curMonth()) > 0); }).map(function (l) {
-      return { id: l.client_id, name: ils(l.amount), sub: l.taken_date ? dmyDate(l.taken_date) : l.taken_month ? monthLabel(l.taken_month) : '', end: 'נותר ' + ils(loanLeft(l, curMonth())), on: l.client_id === d.id };
-    }) }]);
+    return stepsFaces(mvLoans(d).slice(0, 5).map(function (x) { return { id: x.id, name: ils(x.l.amount), sub: String(x.l.taken_date || x.l.taken_month || '').slice(0, 7).split('-').reverse().join('.') || ' ', ico: icon('loans') }; })) +
+      stepsName('ההלוואה', 'lm-loan', d.id ? loanName(loanById(d.id)) : '');
   },
-  pick: function (d, id) { if (d.id !== id) { d.id = id; d.when = ''; } },
-  check: function (d) { if (d.id) return true; stepsBad(STEP_ERR.pick('הלוואה לרישום התשלום')); return false; },
+  wire: function (el, d) { $('#lm-loan').dataset.id = d.id; stepsSug('lm-loan', function () { return mvLoans(d); }); },
+  pick: function (d, id) { stepsFill('lm-loan', loanName(loanById(id)), id); return false; },
+  // שם שהוקלד במלואו ולא נבחר — נחשב כשהוא של הלוואה אחת
+  read: function (d) {
+    var i = $('#lm-loan'), v = i.value.trim(), l = mvLoans(d).filter(function (x) { return x.name === v; }), id = i.dataset.id || (l.length === 1 ? l[0].id : '');
+    if (d.id !== id) { d.id = id; d.when = ''; }
+  },
+  check: function (d) { if (d.id) return true; stepsBad(STEP_ERR.fld('ההלוואה'), 'lm-loan'); return false; },
   chip: function (d) { return ils(loanById(d.id).amount); },
   sum: function (d) { return [['הלוואה', loanName(loanById(d.id))]]; }
 };
@@ -490,7 +500,7 @@ var ST_MV = {
 };
 var MV = {
   title: 'הוספת תשלום', okLab: 'מאשר תשלום', againLab: 'תשלום נוסף',
-  who: function (d) { return ['מלווה', lenderOf(loanById(d.id))]; },
+  who: function (d) { return ['מלווה', lenderOf(loanById(d.from))]; },
   steps: function (d) { return [ST_MV_LOAN, ST_MV_HOW, ST_MV]; },
   // בהלוואה שיש לה דמי התפשרות — אחרי האישור, חלון: ממתי התשלום משפיע עליהם
   ask: function (d, go) {
