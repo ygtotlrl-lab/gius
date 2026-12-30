@@ -888,7 +888,8 @@ create table if not exists public.g_txns (
   constraint g_txns_amount_check CHECK ((amount > (0)::numeric)),
   constraint g_txns_parts_check CHECK (((parts IS NULL) OR ((jsonb_typeof(parts) = 'array'::text) AND (jsonb_array_length(parts) = installments)))),
   constraint g_txns_installments_check CHECK (((installments IS NULL) OR (installments >= 2))),
-  constraint g_txns_txn_month_check CHECK (((txn_month IS NULL) OR (txn_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text)))
+  constraint g_txns_txn_month_check CHECK (((txn_month IS NULL) OR (txn_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text))),
+  constraint g_txns_txn_date_check CHECK ((deleted OR (txn_month IS NULL) OR (txn_date IS NOT NULL)))
 );
 
 create table if not exists public.g_users (
