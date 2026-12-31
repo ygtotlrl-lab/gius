@@ -126,19 +126,18 @@ function viewDash() {
 
   h += '<section class="card"><h2>משימות בעבודה</h2>' + tasksHTML() + '</section>';
 
-  // תשלום שלא סומן «סליקה בפועל» — שקוף מעט; הוא נספר בנגבה כמו כל תשלום.
   // שלושה אחרונים, והשאר בלחיצה — הרשימה המלאה ארוכה מדי לראש הלוח.
   var list = gSortTxns(txns), shown = state.dashPayAll ? list : list.slice(0, 3);
   h += '<section class="card"><h2>תשלומי החודש<span class="cnt">' + list.length + '</span></h2>';
   if (!list.length) h += emptyBox('dash', 'אין עדיין תשלומים בחודש זה');
   else {
-    // «קבלה» — רכיב הליבה: קבוצה לכל יום (התאריך של התשלום, ובלעדיו החודש); מה שטרם נסלק — מקווקו והסכום אפור.
+    // «קבלה» — רכיב הליבה: קבוצה לכל יום (התאריך של התשלום, ובלעדיו החודש).
     h += receiptHTML(shown.map(function (t) {
       var p = pledgeById(t.pledge_client_id);
       return { date: t.txn_date || t.txn_month, dateText: txnWhen(t), n: Math.round(monthAmount(t)), method: t.method || '', ico: icon(payIcon(t.method)),
         who: esc(donorName(t.donor_client_id)) + pendTag(pendRowKey('g_txns', t.client_id)),
         sub: esc((p && (p.pledge_type || p.section)) || '—') + (txnSoLabel(t) ? ' · ' + esc(txnSoLabel(t)) : ''),
-        tag: t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>', muted: !t.cleared, act: 'card-go', id: t.donor_client_id };
+        act: 'card-go', id: t.donor_client_id };
     }));
   }
   if (list.length > 3) h += '<button class="btn ghost pay-more" data-act="dash-pay-all" aria-expanded="' + (state.dashPayAll ? 'true' : 'false') + '">' +

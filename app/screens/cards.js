@@ -185,8 +185,7 @@ function tlRowsHTML(tx) {
       who: esc([p.pledge_type || '—', p.detail].filter(Boolean).join(' · ')) + pendTag(pendRowKey('g_txns', t.client_id)),
       ico: icon(payIcon(t.method)), method: t.method || '—',
       sub: [txnSoLabel(t), t.note].filter(Boolean).map(esc).join(' · '),
-      tag: (t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>') + (t.not_initiated ? '<span class="rc-tag">לא יזום</span>' : ''),
-      muted: !t.cleared, act: 'pay-edit', id: t.client_id };
+      tag: t.not_initiated ? '<span class="rc-tag">לא יזום</span>' : '', act: 'pay-edit', id: t.client_id };
   })) + '</div>';
 }
 function timelineBodyHTML(tx) {
@@ -276,13 +275,12 @@ function pledgeGroupsHTML(pl, img) {
 }
 
 // תשלומי ההתחייבות — «קבלה» של הליבה (receiptHTML), כמו תשלומי החודש בדשבורד: התאריך בצד · האמצעי, ומתחתיו ההערה והתגיות ·
-// והסכום שנרשם בקצה, ואייקון האמצעי לפני שמו; שטרם נסלק — תגית והסכום אפור. בתמונה — בלי לחיצה.
+// והסכום שנרשם בקצה, ואייקון האמצעי לפני שמו. בתמונה — בלי לחיצה.
 function paysHTML(tx, img) {
   return '<div class="rc-list pl-pays">' + receiptHTML(tx.map(function (t) {
-    var tags = (t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>') + (t.not_initiated ? '<span class="rc-tag">לא יזום</span>' : '');
     return { date: t.txn_date || t.txn_month, dateText: txnWhen(t), n: t.amount,
       who: icon(payIcon(t.method)) + esc(t.method || '—') + pendTag(pendRowKey('g_txns', t.client_id)),
-      sub: [txnSoLabel(t), t.note].filter(Boolean).map(esc).join(' · '), tag: tags, muted: !t.cleared,
+      sub: [txnSoLabel(t), t.note].filter(Boolean).map(esc).join(' · '), tag: t.not_initiated ? '<span class="rc-tag">לא יזום</span>' : '',
       act: img ? '' : 'pay-edit', id: t.client_id };
   })) + '</div>';
 }
@@ -663,7 +661,7 @@ function payRow() {
   if (!when.txn_date) bad(STEP_ERR.fld('תאריך'), 't-date');
   if (!ok) return null;
   var row = { txn_month: when.txn_month, txn_date: when.txn_date, amount: amount, method: method, installments: n, parts: parts,
-              cleared: checked('t-cleared'), note: nullable(val('t-note')), not_initiated: checked('t-noinit') };
+              note: nullable(val('t-note')), not_initiated: checked('t-noinit') };
   return row;
 }
 
@@ -763,7 +761,7 @@ var ST_PAY = {
         left > 0 ? 'נותר בהתחייבות ' + ils(left) : '') +
       whenHTML('t', t) +
       stepsNote('t-note', t && t.note) +
-      '<label class="fld chk"><input type="checkbox" id="t-cleared"' + (t && t.cleared ? ' checked' : '') + '><span>סליקה בפועל</span></label>' + noInitHTML('t', !!(t && t.not_initiated));
+      noInitHTML('t', !!(t && t.not_initiated));
   },
   wire: soPartsDraw,
   // מה שהוקלד נשמר גם כשעוד חסר משהו — חזרה לעמוד ממלאת אותו; השורה שנשמרת במסד — מ-payRow בלבד
@@ -772,14 +770,14 @@ var ST_PAY = {
     var so = isSoMethod(d.method), free = so && checked('t-so-free'), uneq = so && !free && checked('t-so-uneq');
     d.t = { method: d.method, amount: readNum($('#t-amount'), 0) || '', installments: so && !free ? readNum($('#t-so-n'), 0) || null : null, free: free,
             parts: uneq ? soParts() : null, txn_date: val('t-date'), note: val('t-note'),
-            cleared: checked('t-cleared'), not_initiated: checked('t-noinit') };
+            not_initiated: checked('t-noinit') };
   },
   check: function (d) { d.row = payRow(); return !!d.row; },
   chip: function (d) { return d.row ? ils(d.row.amount) : ''; },
   sum: function (d) {
     var r = d.row, so = isSoMethod(r.method);
     return [['כמה', ils(r.amount)]].concat(so ? [['פעימות', txnSoLabel(r)]] : [], [['מתי', r.txn_date ? stepsDay(r.txn_date) : monthLabel(r.txn_month)]], r.note ? [['הערה', r.note]] : [],
-      [['סליקה בפועל', r.cleared ? 'כן' : 'עוד לא']], r.not_initiated ? [['בדשבורד', 'לא מוצג — תשלום לא יזום']] : []);
+      r.not_initiated ? [['בדשבורד', 'לא מוצג — תשלום לא יזום']] : []);
   }
 };
 var PAY = {
