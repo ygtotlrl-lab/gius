@@ -5,7 +5,7 @@ import { newClientId, pendTag, runSave } from '../../core/sync.js';
 import { amtSet, ask, cardWinHTML, comboDef, comboHTML, esc, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { MSG_DELETE_ACT, MSG_DEL_PAY, MSG_DELETED, MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE } from '../constants.js';
 import { LK_AFFIL, LK_AMBASSADOR, LK_PTYPE, LK_SECTION, isSoMethod, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB,
-         MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE,
+         MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_SEC, MSG_PICK_TYPE,
          TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW } from '../constants.js';
 import { state } from '../state.js';
 import { icon, sectionIcon } from '../icons.js';
@@ -518,7 +518,7 @@ function formPledge(p, donorId) {
   if (!d) return;
   // הטופס צפוף: סעיף · סוג · שגריר בשורה אחת, פירוט (רוב השורה) וסכום צר בשורה; בלי שדה הערה — הפירוט הוא המקום.
   var body = '<div class="f3">' +
-      '<label class="fld"><span>סעיף</span>' + selectHTML('p-section', lookupLabels(LK_SECTION), p ? p.section : '', 'סעיף') + '</label>' +
+      '<label class="fld"><span>סעיף *</span>' + selectHTML('p-section', lookupLabels(LK_SECTION), p ? p.section : '', 'סעיף') + '</label>' +
       '<label class="fld"><span>סוג *</span>' + selectHTML('p-type', lookupLabels(LK_PTYPE), p ? p.pledge_type : '', 'סוג') + '</label>' +
       '<label class="fld"><span>שגריר *</span>' + selectHTML('p-amb', lookupLabels(LK_AMBASSADOR), p ? p.ambassador : (d.ambassador || ''), '— ללא —') + '</label>' +
     '</div>' +
@@ -534,6 +534,7 @@ function formPledge(p, donorId) {
 
 function savePledge(id, donorId) {
   var type = val('p-type'), amount = readNum($('#p-amount'), 0);
+  if (!val('p-section')) { toast(MSG_PICK_SEC, null, 'warn'); return; }
   if (!type) { toast(MSG_PICK_TYPE, null, 'warn'); return; }
   // הסכום רשות — יש מי שמתחייב בלי סכום; ריק נשמר 0.
   if (amount < 0) { toast(MSG_AMOUNT_POSITIVE, null, 'warn'); return; }
@@ -729,14 +730,15 @@ var ST_NEW = {
   },
   read: function (d) { Object.assign(d.np, { section: val('n-section'), pledge_type: val('n-type'), ambassador: val('n-amb'), detail: val('n-detail'), amount: readNum($('#n-amount'), 0) || 0 }); },
   check: function (d) {
-    var p = d.np, ok = !!(p.pledge_type && p.ambassador);
-    if (!p.pledge_type) stepsBad(NEED_NEW.type, 'n-type');
-    if (!p.ambassador) stepsBad(NEED_NEW.amb, 'n-amb');
+    var p = d.np, ok = !!(p.section && p.pledge_type && p.ambassador);
+    if (!p.section) stepsBad(STEP_ERR.fld('סעיף'), 'n-section');
+    if (!p.pledge_type) stepsBad(STEP_ERR.fld('סוג'), 'n-type');
+    if (!p.ambassador) stepsBad(STEP_ERR.fld('שגריר'), 'n-amb');
     if (ok && !(d.t && d.t.amount)) d.t = null; // הסכום לתשלום — מהסכום של ההתחייבות
     return ok;
   },
   chip: function (d) { return payPledgeName(d.np); },
-  sum: function (d) { var p = d.np; return [['התחייבות חדשה', [payPledgeName(p), p.amount ? ils(p.amount) : 'ללא סכום'].join(' · ')], ['סעיף', p.section || '—'], ['סוג', p.pledge_type], ['שגריר', p.ambassador]]; }
+  sum: function (d) { var p = d.np; return [['התחייבות חדשה', [payPledgeName(p), p.amount ? ils(p.amount) : 'ללא סכום'].join(' · ')], ['סעיף', p.section], ['סוג', p.pledge_type], ['שגריר', p.ambassador]]; }
 };
 var NEED_NEW = { section: STEP_ERR.pick('סעיף להתחייבות'), type: STEP_ERR.pick('סוג להתחייבות'), amb: STEP_ERR.pick('שגריר להתחייבות') };
 var ST_HOW = {
