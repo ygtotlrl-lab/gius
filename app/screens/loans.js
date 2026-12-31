@@ -8,7 +8,7 @@ import { MSG_SAVED_OK, APP_FIRST_MONTH, LOAN_KINDS, LOAN_VIA, MSG_LOAN_VIA, MSG_
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { debtKindsHTML } from '../debt.js';
-import { STEP_ERR, stepsBad, stepsDay, stepsEdit, stepsFaces, stepsField, stepsFill, stepsName, stepsNote, stepsOpen, stepsSug, stepsWhen } from '../../core/steps.js';
+import { STEP_ERR, stepsBad, stepsDay, stepsEdit, stepsFaces, stepsField, stepsFill, stepsName, stepsNis, stepsNote, stepsOpen, stepsSug, stepsWhen } from '../../core/steps.js';
 import { feeAsk, feeWhen, feeFieldsHTML, feeRead, feeSync } from '../fees.js';
 import { contactBandHTML, contactBandInner } from '../band.js';
 import { $, dmyDate, donorById, initials, emptyBox, emptyHint, gSortDonors, gSortLoans, ils, insert, loanBalance, loanCheckList, loanInterest, loanLeft, loanTotal, loanCurMonth, loanDueMonth, loanDebt, loanFlow, loanIsChecks, loanMovesOf, loanPaidBy, loanPlan, feeBal, loanHasFee, loanDirect, loanViaMonth, lenderOf, brokerRule, feeOn, feeRate, feeRule, loanBroker, loanBrokerBy, loanBrokerRule, lookupRows, loanSettleBy, loanTakenMonth, loanVia,
@@ -449,7 +449,7 @@ function delLoanMove(id) {
 // הגדלת ההלוואה — בסכום שלה ──
 function loanById(id) { return state.loans.filter(function (x) { return x.client_id === id; })[0]; }
 function moveHasFee(l) { return !!l && !loanIsChecks(l) && loanHasFee(l); }
-function loanName(l) { var t = l.taken_date ? dmyDate(l.taken_date) : l.taken_month ? monthLabel(l.taken_month) : ''; return ils(l.amount) + (t ? ' · ' + t : ''); }
+function loanName(l) { var t = l.taken_date ? dmyDate(l.taken_date) : l.taken_month ? monthLabel(l.taken_month) : ''; return stepsNis(ils(l.amount)) + (t ? ' · ' + t : ''); }
 function mvLoans(d) {
   var who = lenderOf(loanById(d.from));
   return state.loans.filter(function (l) { return l.client_id === d.from || (!loanIsChecks(l) && lenderOf(l) === who && loanLeft(l, curMonth()) > 0); }).map(function (l) {
