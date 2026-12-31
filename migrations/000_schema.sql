@@ -1242,7 +1242,12 @@ revoke all on function public.g_loans_done_check() from public, anon, authentica
 
 -- שדות החובה של טופס ההלוואה וטופס התנועה («כלל חובה — גם במסד» בטבלת התשתית) — מה ש-check אינו יכול לנסח:
 -- שדה שבשורות ישנות הוא ריק — חובה בשורה חדשה, וערך שיש אינו נמחק; ושינוי בקרן של הלוואה שיש לה דמי התפשרות — רק עם התשובה ממתי הוא משפיע:
--- `fee_now` בתנועה, `fee_base` בהלוואה, ובכל תשובה `fee_at` חדש. ההודעות — אלה שבטופס, מילה במילה. upsert על שורה קיימת מפעיל קודם את ההוספה — ולכן שורה קיימת נבדקת רק בעדכון.
+-- `fee_now` בתנועה, `fee_base` בהלוואה, ובכל תשובה `fee_at` חדש. ההודעות — אלה שבטופס, והשאלה ממתי — זו שבחלון (`feeAsk`), מילה במילה; מה לרשום — ב-hint. upsert על שורה קיימת מפעיל קודם את ההוספה — ולכן שורה קיימת נבדקת רק בעדכון.
+-- סכום בהודעה — כמו ils שב-app/domain.js
+create or replace function public.g_ils(n numeric) returns text language sql immutable set search_path = '' as $$
+  select E'\u200f' || to_char(round(coalesce(n, 0)), 'FM999,999,999,990') || E'\u00a0\u200f₪' $$;
+revoke all on function public.g_ils(numeric) from public, anon;
+grant execute on function public.g_ils(numeric) to authenticated, service_role;
 create or replace function public.g_loans_req_trg() returns trigger language plpgsql set search_path = '' as $$
 declare ins boolean := tg_op = 'INSERT';
 begin
@@ -1259,7 +1264,9 @@ begin
   if not ins and not old.deleted and new.amount is distinct from old.amount and new.fee_at is not distinct from old.fee_at
      and ((old.kind = 'long' and old.settle_pct > 0) or (old.broker_client_id is not null and old.broker_pct > 0))
      and ((new.kind = 'long' and new.settle_pct > 0) or (new.broker_client_id is not null and new.broker_pct > 0)) then
-    raise exception 'שינוי בקרן של הלוואה שיש לה דמי התפשרות: חובה לשאול את המשתמש ממתי הוא משפיע עליהם — כבר מהחודש או רק מהחודש הבא — ולרשום ב-fee_base (כמו feeWhen ב-app/fees.js) וב-fee_at' using errcode = '23514'; end if;
+    raise exception 'הקרן % מ־% ל־%. ממתי לחשב את דמי ההתפשרות לפי הקרן החדשה? כבר מהחודש · רק מהחודש הבא',
+      case when new.amount > coalesce(old.amount, 0) then 'גדלה' else 'קטנה' end, public.g_ils(old.amount), public.g_ils(new.amount)
+      using errcode = '23514', hint = 'השאלה למשתמש, כמו בחלון; והתשובה — ב-fee_base (כמו saveLoan ב-app/screens/loans.js) וב-fee_at'; end if;
   return new;
 end $$;
 create or replace function public.g_loan_moves_req_trg() returns trigger language plpgsql set search_path = '' as $$
@@ -1273,7 +1280,12 @@ begin
   select * into l from public.g_loans x where x.client_id = new.loan_client_id;
   if not found or l.deleted or l.kind = 'checks' or not coalesce(l.settle_pct > 0 or (l.broker_client_id is not null and l.broker_pct > 0), false) then return new; end if;
   if new.fee_at is null or (not ins and new.fee_at is not distinct from old.fee_at) then
-    raise exception 'החזר בהלוואה שיש לה דמי התפשרות — הוספה, שינוי או מחיקה: חובה לשאול את המשתמש ממתי הוא משפיע עליהם — כבר מהחודש או רק מהחודש הבא — ולרשום ב-fee_now (במחיקה — ב-fee_base של ההלוואה, כמו delLoanMove ב-app/screens/loans.js) וב-fee_at' using errcode = '23514'; end if;
+    raise exception '% ממתי לחשב את דמי ההתפשרות לפי הקרן החדשה? כבר מהחודש · רק מהחודש הבא',
+      case when new.deleted then 'מחיקת ההחזר של ' || public.g_ils(new.amount) || ' מגדילה את הקרן.'
+           when ins or old.deleted then 'תשלום של ' || public.g_ils(new.amount) || ' מקטין את הקרן.'
+           when new.amount is distinct from old.amount then 'סכום התשלום משתנה מ־' || public.g_ils(old.amount) || ' ל־' || public.g_ils(new.amount) || '.'
+           else 'תאריך התשלום משתנה.' end
+      using errcode = '23514', hint = 'השאלה למשתמש, כמו בחלון; והתשובה — ב-fee_now (ובמחיקה — ב-fee_base של ההלוואה, כמו delLoanMove ב-app/screens/loans.js) וב-fee_at'; end if;
   return new;
 end $$;
 revoke all on function public.g_loans_req_trg() from public, anon, authenticated;
