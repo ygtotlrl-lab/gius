@@ -192,7 +192,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .fld{display:block;margin-bottom:var(--sp-5)}
 .fld > span{display:block;font-size:var(--fs-2);font-weight:650;color:var(--text-2);margin-bottom:var(--sp-3)}
 .fld.chk{display:flex;align-items:center;gap:var(--sp-4);cursor:pointer}
-.fld.chk input{width:19px;height:19px;accent-color:var(--brand-fill);flex:none}
+.fld.chk input{width:19px;height:19px;accent-color:var(--brand-fill);flex:none;margin:0}
 .fld.chk > span{margin:0;font-size:var(--fs-3)}
 .f2{display:grid;gap:0 var(--sp-5)}
 /* טופס צפוף — שורה של שניים או שלושה שדות גם בטלפון, ושדה צר בתוכה רזה יותר */
